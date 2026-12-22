@@ -6,132 +6,233 @@
 <title>$B@byDoge B@nck🏦</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap">
 <style>
+/* =====================================================================
+   BABYDOGE BANK : premium red + gold "treasure vault" game UI
+   ===================================================================== */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:'Baloo 2',system-ui,sans-serif;background:linear-gradient(#0d1440,#2b1a6b 60%,#51227a);color:#fff;min-height:100dvh;overflow-x:hidden}
-.floor{position:fixed;left:-60%;bottom:0;width:220%;height:55%;background:linear-gradient(#22d3c555 2px,transparent 2px) 0 0/48px 48px,linear-gradient(90deg,#22d3c555 2px,transparent 2px) 0 0/48px 48px;transform:perspective(340px) rotateX(62deg);transform-origin:bottom;animation:run 3s linear infinite;-webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000);pointer-events:none}
-@keyframes run{to{background-position:0 48px,0 48px}}
-.orb{position:fixed;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff6c9,#ffc53d 40%,#a85d00);box-shadow:0 20px 30px #0006;animation:bob 6s ease-in-out infinite;pointer-events:none;opacity:.55}
-@keyframes bob{50%{transform:translateY(-24px) rotate(20deg)}}
-main{position:relative;max-width:480px;margin:auto;padding:16px 16px 120px;perspective:900px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-weight:800;font-size:22px}
-header small{font-size:13px;color:#b9c2ff}
-.card{background:linear-gradient(145deg,#3b3f9e,#272a70);border-radius:24px;padding:18px;margin-bottom:18px;border-top:2px solid #8f96ff;box-shadow:0 8px 0 #15174a,0 20px 28px #0007;transition:transform .15s}
-.hero{text-align:center;background:linear-gradient(145deg,#7c6cff,#4a2fb8)}
-.big{font-size:42px;font-weight:800;line-height:1.1;text-shadow:0 3px 0 #2a187a,0 8px 14px #0006;word-break:break-all}
-.coin{width:110px;height:110px;margin:4px auto 10px;border-radius:50%;border:6px solid #ffc53d;box-shadow:0 8px 0 #a86a00,0 18px 24px #0008;display:block;background:#fff;animation:spin 5s ease-in-out infinite}
-@keyframes spin{50%{transform:translateY(-8px)}}
-button{font:800 16px 'Baloo 2',system-ui,sans-serif;border:0;border-radius:16px;padding:11px 18px;cursor:pointer;color:#10163f;background:linear-gradient(#5ff5e7,#17bfb2);box-shadow:0 6px 0 #0a756d,0 10px 16px #0006,inset 0 2px 0 #fff9;transition:transform .08s,box-shadow .08s;position:relative;overflow:hidden}
-button:active{transform:translateY(6px) scale(.98);box-shadow:0 0 0 #0a756d,0 2px 5px #0006}
-button:focus-visible{outline:3px solid #fff}
-.gold{background:linear-gradient(#ffe27a,#ffb01f);box-shadow:0 6px 0 #a86a00,0 10px 16px #0006,inset 0 2px 0 #fff9}
-.coral{background:linear-gradient(#ff8c9c,#f23d5c);color:#fff;box-shadow:0 6px 0 #99152e,0 10px 16px #0006,inset 0 2px 0 #fff6}
-button:disabled{filter:grayscale(.8);opacity:.6;cursor:default}
-.wide{width:100%;margin-top:12px}
-.ripple{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fffc;animation:rip .5s ease-out forwards;pointer-events:none}
-@keyframes rip{to{transform:scale(14);opacity:0}}
+:root{--cream:#fff3cf;--gold:#ffd24a;--gold2:#ffe27a;--red:#9c1020;--dark:#2a0d06}
+body{font-family:'Baloo 2',system-ui,sans-serif;font-weight:600;color:var(--cream);background:#1b0d05;min-height:100dvh;overflow-x:hidden}
+h1,h2,h3,.big,button,.ptitle{font-family:'Lilita One','Baloo 2',system-ui,sans-serif;font-weight:400}
+p{color:#ffe9b8;text-shadow:0 1px 2px #000a;line-height:1.3}
+b{color:var(--gold)}
+h2{font-size:22px;line-height:1.15;color:var(--gold2);text-shadow:0 2px 0 #5a1a00,0 0 10px rgba(255,170,40,.45)}
+
+/* ---------- vault background ---------- */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+ background:
+  radial-gradient(130px 170px at 9% 17%,rgba(255,190,80,.5),transparent 70%),
+  radial-gradient(130px 170px at 91% 17%,rgba(255,190,80,.5),transparent 70%),
+  radial-gradient(520px 360px at 50% 4%,rgba(255,170,60,.25),transparent 70%),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.38) 0 2px,transparent 2px 84px),
+  repeating-linear-gradient(0deg,rgba(255,200,120,.04) 0 3px,transparent 3px 9px),
+  linear-gradient(180deg,#120804 0 70px,#3b2110 70px,#2a160a 45%,#170904)}
+.bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.65))}
+.lights{position:absolute;left:0;right:0;top:58px;height:16px;background:radial-gradient(circle at 50% 55%,#fff6c0 0 2.5px,#ffb62e 3.5px,rgba(255,170,40,.35) 7px,transparent 8px) 0 0/40px 16px repeat-x;filter:drop-shadow(0 0 4px #ffb62e)}
+.lan{position:absolute;top:120px;width:32px;height:52px;border-radius:8px 8px 12px 12px;background:radial-gradient(circle at 50% 55%,#fff3b0,#ffb62e 55%,#a85d00);border:3px solid #6a3b0b;box-shadow:0 0 34px 12px rgba(255,170,50,.5)}
+.lan::before{content:"";position:absolute;left:-5px;right:-5px;top:-10px;height:10px;border-radius:5px;background:#3a1f0a;border:2px solid #b9801a}
+.lan.l{left:6px}.lan.r{right:6px}
+.stack{position:absolute;width:62px;border-radius:12px 12px 4px 4px;background:radial-gradient(ellipse at 50% 0,#fff1a8 0 9px,transparent 10px),repeating-linear-gradient(0deg,#e0a21c 0 7px,#7a4300 7px 9px,#ffd861 9px 12px,#8a5200 12px 14px);box-shadow:inset -10px 0 14px rgba(0,0,0,.55),inset 6px 0 8px rgba(255,255,255,.25),0 0 18px rgba(255,170,40,.35);opacity:.95}
+.stack.a{left:-24px;bottom:150px;height:170px}.stack.b{left:-30px;bottom:60px;height:90px}
+.stack.c{right:-24px;bottom:110px;height:130px}.stack.d{right:-32px;bottom:210px;height:70px}
+.flag{position:absolute;top:36%;width:28px;height:104px;background:linear-gradient(#d6283a,#7a0c19);border:3px solid #e0a21c;border-top-width:6px;clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);display:grid;place-items:start center;padding-top:14px;font-size:14px;opacity:.95}
+.flag::after{content:"🐾";filter:sepia(1) saturate(4) brightness(1.4)}
+.flag.l{left:0}.flag.r{right:0}
+
+main{position:relative;z-index:1;max-width:480px;margin:auto;padding:12px 14px 150px;perspective:900px}
+
+/* ---------- top bar: medallion, ID plaque, coin counter ---------- */
+.top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.medal{position:relative;flex:none;width:64px;height:64px;border-radius:50%;padding:4px;background:conic-gradient(#fff1a8,#ffc93d,#a86500,#ffe27a,#fff1a8);box-shadow:0 0 0 3px #3a1a06,0 8px 14px #000a,0 0 20px rgba(255,190,60,.5)}
+.medal::before{content:"";position:absolute;inset:-7px;border-radius:50%;background:repeating-conic-gradient(#2c8a3b 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63% 98%,transparent 99%);mask:radial-gradient(circle,transparent 62%,#000 63% 98%,transparent 99%);opacity:.85}
+.medal i,.medal img{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border-radius:50%;object-fit:cover;background:radial-gradient(circle at 35% 30%,#ffe9b0,#c4172a 70%);display:grid;place-items:center;font-style:normal;font-size:30px}
+.idp{position:relative;flex:1;max-width:150px;text-align:center;padding:6px 14px;border:3px solid transparent;border-radius:10px;background:linear-gradient(#7a0c19,#3d0610) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;box-shadow:0 4px 0 #2d0407,0 8px 12px #0008;color:var(--gold2);font:400 16px 'Lilita One',sans-serif;white-space:nowrap}
+.idp::before,.idp::after{content:"";position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;transform:rotate(45deg);background:linear-gradient(135deg,#fff1a8,#c98a10);border:2px solid #7a4a00}
+.idp::before{left:-9px}.idp::after{right:-9px}
+.cpill{margin-left:auto;display:flex;align-items:center;gap:8px;padding:3px 4px 3px 4px;border:3px solid transparent;border-radius:99px;background:linear-gradient(#4a0a12,#240407) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;box-shadow:0 4px 0 #2d0407,0 8px 12px #0008,inset 0 0 12px #000a}
+.pawc{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:18px;background:radial-gradient(circle at 35% 30%,#fff1a8,#ffc93d 55%,#a86500);box-shadow:0 2px 0 #5a3000}
+.cpill b{min-width:34px;text-align:center;color:#fff;font:400 20px 'Lilita One',sans-serif;text-shadow:0 2px 0 #3a0508}
+.plus{position:relative;width:34px;height:34px;padding:0;border-radius:50%;font-size:24px;line-height:28px;color:#fff;border:3px solid #ffe27a;background:radial-gradient(circle at 35% 30%,#ff7a7a,#d3202e 60%,#8f0a16);box-shadow:0 3px 0 #4a0309,0 0 10px rgba(255,120,60,.6);text-shadow:0 2px 0 #4a0309}
+
+/* ---------- title banner with bow ---------- */
+.banner{position:relative;margin:38px 34px 22px;text-align:center}
+.bow{position:absolute;left:50%;top:-34px;width:92px;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 4px 4px #000a)}
+.plaque{position:relative;padding:20px 8px 34px;border:5px solid transparent;border-radius:18px;background:
+ repeating-linear-gradient(45deg,rgba(0,0,0,.2) 0 2px,transparent 2px 24px) padding-box,
+ repeating-linear-gradient(-45deg,rgba(0,0,0,.2) 0 2px,transparent 2px 24px) padding-box,
+ radial-gradient(circle at 50% 0,#c0182c,#7b0c1a 75%) padding-box,
+ linear-gradient(160deg,#fff1a8,#ffcf3d 30%,#b87408 55%,#ffe27a 80%,#a86500) border-box;
+ box-shadow:0 8px 0 #3a0508,0 18px 26px #000b,inset 0 0 22px #000a}
+.plaque h1{font-size:clamp(32px,10.5vw,46px);line-height:1;color:#ffe27a;text-shadow:0 3px 0 #7a3200,0 6px 0 #3b1500,0 0 18px rgba(255,190,60,.7)}
+.ribbon{position:relative;margin:-22px -14px 0;padding:6px 26px 9px;z-index:2;color:#4a1f00;font:400 clamp(15px,4.6vw,19px) 'Lilita One',sans-serif;text-shadow:0 1px 0 #fff8;
+ background:linear-gradient(#fff1a8,#ffcf3d 40%,#d9971a 75%,#ffe27a);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 50%,100% 100%,0 100%,14px 50%);filter:drop-shadow(0 5px 0 #7a4300)}
+
+/* page title plaque (other tabs) */
+.ptitle{position:relative;margin:6px auto 16px;width:max-content;max-width:90%;padding:6px 34px 9px;font-size:26px;color:#ffe27a;text-shadow:0 3px 0 #5a1a00,0 0 12px rgba(255,170,40,.6);
+ background:linear-gradient(#c0182c,#7b0c1a 80%);border:3px solid #e0a21c;border-radius:12px;box-shadow:0 5px 0 #3a0508,0 10px 16px #000a,inset 0 0 14px #0008}
+.ptitle::before,.ptitle::after{content:"🐾";position:absolute;top:50%;transform:translateY(-50%);font-size:16px}
+.ptitle::before{left:10px}.ptitle::after{right:10px}
+
+/* ---------- ornate cards: red quilted + gold frame + corner knobs ---------- */
 section{display:none}section.on{display:block;animation:in .3s}
 @keyframes in{from{opacity:0;transform:rotateX(-12deg) translateY(14px)}}
-h2{font-size:20px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #fff2;font-size:14px}
-.row:last-child{border:0}
-input{width:100%;font:700 15px 'Baloo 2',sans-serif;padding:12px;margin-top:10px;border-radius:14px;border:2px solid #777eea;background:#161950;color:#fff;box-shadow:inset 0 4px 8px #0008}
-nav{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,450px);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 6px;z-index:5;border-radius:26px;background:linear-gradient(180deg,#23295f,#0c1033);border:1px solid #ffffff2e;box-shadow:0 6px 0 #05071c,0 18px 34px #000a,inset 0 1px 0 #fff3}
-nav button{background:none;box-shadow:none;color:#9ea6d8;padding:2px 0;font-size:12px;font-weight:700;border-radius:18px;overflow:visible}
-nav button:active{transform:scale(.92);box-shadow:none}
+.card,.ad,.tbox,.mbox{position:relative;border:4px solid transparent;border-radius:24px;background:
+ repeating-linear-gradient(45deg,rgba(0,0,0,.2) 0 2px,transparent 2px 26px) padding-box,
+ repeating-linear-gradient(-45deg,rgba(0,0,0,.2) 0 2px,transparent 2px 26px) padding-box,
+ radial-gradient(circle at 50% 0,#c0182c,#7b0c1a 72%,#55091a) padding-box,
+ linear-gradient(160deg,#fff1a8,#ffcf3d 28%,#b87408 52%,#ffe27a 78%,#a86500) border-box;
+ box-shadow:0 8px 0 #3a0508,0 18px 26px rgba(0,0,0,.65),inset 0 0 24px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.22);transition:transform .15s}
+.card::before,.ad::before,.tbox::before{content:"";position:absolute;inset:-8px;border-radius:30px;pointer-events:none;background:
+ radial-gradient(circle at 9px 9px,#fff6b8 0 2.5px,#ffc93d 3.5px 6px,#8a5200 7px 8px,transparent 9px),
+ radial-gradient(circle at calc(100% - 9px) 9px,#fff6b8 0 2.5px,#ffc93d 3.5px 6px,#8a5200 7px 8px,transparent 9px),
+ radial-gradient(circle at 9px calc(100% - 9px),#fff6b8 0 2.5px,#ffc93d 3.5px 6px,#8a5200 7px 8px,transparent 9px),
+ radial-gradient(circle at calc(100% - 9px) calc(100% - 9px),#fff6b8 0 2.5px,#ffc93d 3.5px 6px,#8a5200 7px 8px,transparent 9px)}
+.card{padding:18px;margin-bottom:22px}
+.tbox{padding:4px 14px;margin-bottom:22px}
+
+/* balance */
+.hero{display:flex;align-items:center;gap:14px;padding:20px 16px}
+.bcoin{flex:none;width:112px;height:112px;border-radius:50%;padding:7px;background:conic-gradient(#fff1a8,#ffc93d,#a86500,#ffe27a,#fff1a8);box-shadow:0 8px 0 #7a4300,0 14px 20px #000a,0 0 24px rgba(255,190,60,.45)}
+.bcoin img,.coin{width:100%;height:100%;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffc53d 60%,#a85d00);display:grid;place-items:center;font-size:54px;border:3px solid #8a5200}
+.bmid{flex:1;min-width:0;text-align:center}
+.bt{font:400 25px 'Lilita One',sans-serif;color:var(--gold2);text-shadow:0 3px 0 #5a1a00,0 0 10px rgba(255,170,40,.5)}
+.big{font-size:54px;line-height:1.05;color:#ffd24a;text-shadow:0 3px 0 #7a3200,0 6px 0 #3b1500,0 0 20px rgba(255,190,60,.6);word-break:break-all}
+.bn{display:inline-flex;align-items:center;gap:10px;margin-top:6px;padding:4px 16px;border:3px solid #e0a21c;border-radius:99px;background:linear-gradient(#ffe27a,#e0a21c);color:#4a1f00;font:400 20px 'Lilita One',sans-serif;box-shadow:0 3px 0 #7a4300;text-shadow:0 1px 0 #fff8}
+
+/* row cards (daily, ads) */
+.rowc{display:flex;align-items:center;gap:12px;padding:14px}
+.ric{flex:none;width:68px;text-align:center;font-size:58px;line-height:1;filter:drop-shadow(0 6px 5px #000b)}
+.rtx{flex:1;min-width:0}
+.rtx h2{font-size:21px;margin-bottom:2px}
+.rtx p{font-size:14px}
+.rowc button{flex:none;min-width:128px;padding:8px 8px 10px;font-size:20px;line-height:1.05}
+
+/* ---------- 3D game buttons ---------- */
+button{position:relative;overflow:hidden;font:400 18px 'Lilita One','Baloo 2',sans-serif;letter-spacing:.3px;cursor:pointer;color:#fff;text-shadow:0 2px 0 rgba(0,45,0,.75);
+ border:3px solid transparent;border-radius:18px;padding:12px 18px;
+ background:linear-gradient(#8dff80,#2fc83a 45%,#0b8a1d) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;
+ box-shadow:0 6px 0 #064a10,0 11px 16px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.55);touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease-out,box-shadow .07s ease-out,filter .15s}
+button::after{content:"";position:absolute;left:8%;right:8%;top:3px;height:42%;border-radius:12px 12px 40px 40px;background:linear-gradient(rgba(255,255,255,.5),transparent);pointer-events:none}
+button:focus-visible{outline:3px solid #fff}
+button.pressed:not(:disabled){transform:translateY(5px) scale(.97);box-shadow:0 1px 0 #0006,0 3px 8px #0006,inset 0 3px 6px #0004;filter:brightness(1.1)}
+button:disabled{filter:grayscale(.85) brightness(.8);opacity:.75;cursor:default}
+.coral{background:linear-gradient(#ff7a7a,#d3202e 48%,#8f0a16) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;text-shadow:0 2px 0 #4a0309;box-shadow:0 6px 0 #4a0309,0 11px 16px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.45)}
+.gold{background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 6px 0 #8a5200,0 11px 16px rgba(0,0,0,.6),inset 0 2px 0 #fffb}
+.silver{display:flex;align-items:center;gap:12px;font-size:24px;padding:12px 20px;border-radius:22px;color:#2a2a35;text-shadow:0 1px 0 #fffc;
+ background:linear-gradient(#f6f6f6,#c3c7cd 40%,#8d9299 60%,#dde0e5) padding-box,linear-gradient(#fff,#9aa0a8,#fff) border-box;box-shadow:0 6px 0 #4b4f57,0 12px 18px #000a,inset 0 2px 0 #fff}
+.silver span{font-size:30px}.silver i{margin-left:auto;font-style:normal;font-size:34px;line-height:1}
+.wide{width:100%;margin-top:14px}
+.ripple{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fffc;animation:rip .5s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(14);opacity:0}}
+
+/* ---------- bottom wooden bar with garland ---------- */
+nav{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96%,470px);z-index:9;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:18px 8px 9px;border:4px solid transparent;border-radius:26px;
+ background:linear-gradient(#4a1a0a,#2a0d05) padding-box,linear-gradient(#fff1a8,#d9971a,#8a5200,#ffe27a) border-box;box-shadow:0 6px 0 #1a0603,0 16px 28px #000c,inset 0 2px 0 rgba(255,255,255,.18)}
+nav::before{content:"";position:absolute;left:10px;right:10px;top:-14px;height:24px;border-radius:14px;box-shadow:0 3px 0 #0a2a12;
+ background:radial-gradient(circle at 12px 12px,#ff3b3b 0 3.5px,transparent 4.5px) 0 0/46px 24px repeat-x,radial-gradient(circle at 34px 14px,#ffd24a 0 3px,transparent 4px) 0 0/46px 24px repeat-x,repeating-linear-gradient(105deg,#17592a 0 9px,#2b8a3d 9px 17px,#103f1d 17px 25px)}
+nav button{overflow:visible;display:flex;flex-direction:column;align-items:center;gap:0;padding:7px 0 5px;font-size:13px;color:#fff3cf;border-radius:16px;
+ background:linear-gradient(#d6283a,#8e0f1d 60%,#5a0812) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;box-shadow:0 4px 0 #2d0407,inset 0 2px 0 rgba(255,255,255,.28);text-shadow:0 2px 0 #3a0508}
+nav button::after,.plus::after{display:none}
 nav button .ripple{display:none}
-nav svg{display:block;width:46px;height:36px;padding:7px 12px;margin:0 auto 2px;border-radius:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s,background .2s}
-nav button.on{color:#ffd45c}
-nav button.on svg{color:#141a4a;background:linear-gradient(#ffe58a,#ffae1a);box-shadow:0 4px 0 #a86a00,0 8px 16px #ffb01f66;transform:translateY(-5px)}
-#toast{position:fixed;top:12px;left:5%;right:5%;background:#fff;color:#10163f;padding:12px;border-radius:14px;font-weight:700;text-align:center;box-shadow:0 6px 0 #ffb01f;z-index:60;display:none}
-#gate{position:fixed;inset:0;z-index:20;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:28px 24px 90px;text-align:center;color:#6b6385;background:radial-gradient(circle at 85% 18%,#a47bf033 0 7px,transparent 8px),radial-gradient(circle at 12% 34%,#a47bf044 0 6px,transparent 7px),radial-gradient(circle at 92% 72%,#8b4fe855 0 6px,transparent 7px),linear-gradient(#ebe6ff,#f5f3ff 45%,#ede8ff)}
-#gate::after{content:'';position:fixed;left:-20%;right:-20%;bottom:-70px;height:140px;border-radius:48% 52% 0 0;background:#8b5cf633;pointer-events:none}
-#gate>*{flex:none}
-.logo{width:136px;height:136px;border-radius:50%;padding:5px;background:conic-gradient(#6d28d9,#c4b5fd,#ede9fe,#6d28d9);box-shadow:0 14px 34px #7c3aed44;margin-bottom:8px}
-.logo img{width:100%;height:100%;border-radius:50%;background:#fff;object-fit:cover;border:5px solid #fff}
-#gate h2{font-size:28px;line-height:1.25;color:#5b21b6}
-#channels{width:100%;max-width:400px}
-#gate .btn{width:100%;display:flex;align-items:center;justify-content:center;gap:14px;min-height:64px;margin-top:12px;font-size:17px;color:#fff;border-radius:20px;border:1px solid #a78bfa;background:linear-gradient(#8b4cf0,#6d2ee0);box-shadow:0 10px 22px #6d28d955}
-#gate .btn span{font-size:24px}
-#gate .btn.check{margin-top:22px;color:#4c1d95;background:#ede9fe;border-color:#8b5cf6;box-shadow:0 8px 20px #6d28d922}
-#gate .btn:active{transform:scale(.97)}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 9px;margin-top:12px}.grid button{padding:8px 2px;font-size:14px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.seg button:not(.sel){filter:brightness(.6)}
-.ad{display:flex;align-items:center;gap:11px;background:linear-gradient(145deg,#fff,#e3e5ff);color:#171b4a;border-radius:20px;padding:12px;margin-bottom:16px;box-shadow:0 7px 0 #7c6cff,0 16px 22px #0007}
-.art{position:relative;width:58px;height:58px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(145deg,#9b6bff,#4c1d95);box-shadow:0 4px 0 #2e1065}
-.art img{position:absolute;right:-7px;bottom:-9px;width:28px;height:28px;border-radius:50%;background:#fff}
-.info{flex:1;min-width:0;border-left:2px solid #c8caf0;padding-left:11px;line-height:1.3}
-.info b{display:block;font-size:16px}.info em{display:inline-block;font:800 12px 'Baloo 2',sans-serif;background:#7af0bd;border-radius:99px;padding:1px 9px;margin:3px 0}
-.info small{display:block;font-size:11px;color:#575b85}
-.ad button{flex:none;min-width:82px;padding:10px}
-.wtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;margin-bottom:18px;border-radius:22px;background:#0c1033;box-shadow:inset 0 3px 8px #000a}
-.wtabs button{background:linear-gradient(#3a418c,#262b66);color:#c9ceff;box-shadow:0 5px 0 #14173f}
-.wtabs button.sel{background:linear-gradient(#c79bff,#8b3ff0);color:#fff;box-shadow:0 5px 0 #4f1d96,0 8px 18px #8b3ff088,inset 0 2px 0 #fff6}
-.min{margin:4px 0;color:#ffd45c;font-weight:800;font-size:18px}
-.st{font-size:12px;padding:4px 12px;border-radius:99px;color:#10163f;box-shadow:0 3px 0 #0006}
-.st.pr{background:#ffd45c}.st.ap{background:#5ff5a8}.st.de{background:#ff8c9c}
-.tbox{background:linear-gradient(160deg,#fff,#eef0ff);color:#14102b;border-radius:24px;padding:4px 14px;border:2px solid #14102b;box-shadow:0 7px 0 #14102b,0 18px 28px #0008}
-.task{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:2px dashed #14102b55}.task:last-child{border:0}
-.ti{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:15px;border:2px solid #14102b;background:#8ccfff}.ti.yt{background:#ff8fc0}
-.ti svg{width:30px;height:30px;fill:#14102b}
-.tm{flex:1;min-width:0;line-height:1.3}.tm b{display:block;font-size:16px}
-.tm em{display:inline-block;font-style:normal;font-weight:800;font-size:12px;background:#7af0bd;border:2px solid #14102b;border-radius:8px;padding:0 6px;margin-top:3px}
-.tm small{display:block;font-size:11px;color:#62597f;margin-top:3px}
-.task button{flex:none;min-width:86px;border:2px solid #14102b;background:linear-gradient(#ffe27a,#ffb01f);box-shadow:0 5px 0 #14102b}
-.task button:disabled{filter:none;opacity:1;background:#e6e2f2;color:#62597f;box-shadow:0 4px 0 #9d99ac}
-.wtabs button{font-size:14px;white-space:nowrap;padding:11px 4px}
-header span{font-size:19px}
+nav svg{display:block;width:34px;height:30px;stroke:#ffd34d;fill:rgba(255,211,77,.22);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 #3a0508)}
+nav button.on{transform:translateY(-5px);color:#fff;background:linear-gradient(#fff1a8,#ffcf3d 45%,#e8a014) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;box-shadow:0 6px 0 #8a5200,0 0 20px rgba(255,200,60,.75),inset 0 2px 0 #fffb;text-shadow:0 2px 0 #7a3200,0 0 5px #7a3200}
+nav button.on svg{stroke:#8e0f1d;fill:#c4172a;filter:none}
+nav button.pressed:not(:disabled){transform:translateY(0) scale(.94);box-shadow:0 1px 0 #2d0407}
+.dot{position:absolute;top:-7px;right:-4px;width:17px;height:17px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ff9a9a,#e01b2b 60%,#8a0612);box-shadow:0 2px 4px #000a;display:none}
+.dot.on{display:block}
+
+/* ---------- lists, inputs ---------- */
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(255,210,74,.35);font-size:15px}
+.row:last-child{border:0}
+input,textarea{width:100%;font:700 15px 'Baloo 2',sans-serif;padding:13px;margin-top:10px;border-radius:14px;border:3px solid #b9801a;background:#2a0d06;color:#ffe9b8;box-shadow:inset 0 4px 10px #000c}
+input::placeholder{color:#b88a55}
+.amtrow{position:relative;margin-top:10px}
+.amtrow input{margin-top:0;padding-right:96px}
+.amtrow .maxb{position:absolute;right:6px;top:6px;bottom:6px;min-width:72px;padding:0 14px;font-size:17px;border-radius:11px;box-shadow:0 3px 0 #8a5200,inset 0 2px 0 #fffb}
+.amtrow .maxb.pressed:not(:disabled){transform:translateY(3px) scale(.97);box-shadow:0 0 0 #8a5200}
 .linkrow{display:flex;align-items:center;gap:8px;margin-top:10px}
-.linkrow textarea{flex:1;min-width:0;resize:none;overflow:hidden;word-break:break-all;font:700 12px/1.5 'Baloo 2',sans-serif;padding:9px 10px;border-radius:14px;border:2px solid #777eea;background:#161950;color:#fff;box-shadow:inset 0 4px 8px #0008;field-sizing:content}
-.linkrow button{flex:none;padding:11px 14px}
-button{touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease-out,box-shadow .07s ease-out,filter .15s}
-button.pressed:not(:disabled){transform:translateY(5px) scale(.97);box-shadow:0 1px 0 #0006,0 3px 8px #0006,inset 0 3px 6px #0003;filter:brightness(1.1)}
-nav button.pressed{transform:scale(.9);box-shadow:none}
+.linkrow textarea{flex:1;min-width:0;margin:0;resize:none;overflow:hidden;word-break:break-all;font:700 12px/1.5 'Baloo 2',sans-serif;padding:9px 10px;field-sizing:content}
+.linkrow button{flex:none;padding:10px 14px;font-size:16px}
+.min{margin:4px 0;color:var(--gold2);font:400 19px 'Lilita One',sans-serif;text-shadow:0 2px 0 #3a0508}
+.st{font:400 13px 'Lilita One',sans-serif;padding:3px 12px;border-radius:99px;color:#2a1000;border:2px solid #7a4300;box-shadow:0 2px 0 #0008}
+.st.pr{background:#ffd45c}.st.ap{background:#6dff9a}.st.de{background:#ff8c9c}
+.wtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;margin-bottom:22px;border-radius:22px;background:#1a0803;border:3px solid #b9801a;box-shadow:inset 0 3px 8px #000c}
+.wtabs button{font-size:16px;white-space:nowrap;padding:10px 4px;background:linear-gradient(#6b2a18,#3d140a) padding-box,linear-gradient(#b9801a,#6a3b0b) border-box;color:#e9c98a;text-shadow:0 2px 0 #0008;box-shadow:0 4px 0 #1a0603}
+.wtabs button.sel{background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 4px 0 #8a5200,0 0 16px rgba(255,200,60,.6)}
+
+/* ads list */
+.ad{display:flex;align-items:center;gap:11px;padding:12px;margin-bottom:22px}
+.art{position:relative;flex:none;width:60px;height:60px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:radial-gradient(circle at 35% 30%,#3a3a48,#0f0f16);border:3px solid #e0a21c;box-shadow:0 4px 0 #5a3000}
+.art img{position:absolute;right:-9px;bottom:-10px;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #e0a21c}
+.info{flex:1;min-width:0;border-left:2px solid rgba(255,210,74,.4);padding-left:11px;line-height:1.25}
+.info b{display:block;font:400 18px 'Lilita One',sans-serif;color:var(--gold2);text-shadow:0 2px 0 #3a0508}
+.info em{display:inline-block;font:400 13px 'Lilita One',sans-serif;font-style:normal;background:#6dff9a;color:#07391a;border:2px solid #0b6b2a;border-radius:99px;padding:0 10px;margin:3px 0}
+.info small{display:block;font-size:12px;color:#ffe0a0;text-shadow:0 1px 2px #000a}
+.ad button{flex:none;min-width:84px;padding:10px 8px;font-size:17px}
+
+/* tasks */
+.task{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:2px dashed rgba(255,210,74,.35)}.task:last-child{border:0}
+.ti{width:52px;height:52px;flex:none;display:grid;place-items:center;border-radius:50%;border:3px solid #e0a21c;background:radial-gradient(circle at 35% 30%,#7fd0ff,#1769c4);box-shadow:0 4px 0 #5a3000}.ti.yt{background:radial-gradient(circle at 35% 30%,#ff9a9a,#c4172a)}
+.ti svg{width:28px;height:28px;fill:#fff}
+.tm{flex:1;min-width:0;line-height:1.25}.tm b{display:block;font:400 18px 'Lilita One',sans-serif;color:var(--gold2);text-shadow:0 2px 0 #3a0508}
+.tm em{display:inline-block;font:400 13px 'Lilita One',sans-serif;font-style:normal;background:#6dff9a;color:#07391a;border:2px solid #0b6b2a;border-radius:99px;padding:0 9px;margin-top:3px}
+.tm small{display:block;font-size:11px;color:#ffe0a0;margin-top:3px}
+.task button{flex:none;min-width:84px;padding:9px 6px;font-size:16px;background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 5px 0 #8a5200,inset 0 2px 0 #fffb}
+.task button:disabled{filter:none;opacity:1;background:linear-gradient(#a9937a,#7a6650) padding-box,linear-gradient(#c9b48a,#8a7048) border-box;color:#3a2a18;text-shadow:none;box-shadow:0 4px 0 #3a2a18}
+
+/* toast */
+#toast{position:fixed;top:12px;left:5%;right:5%;z-index:80;display:none;padding:12px;border-radius:16px;text-align:center;font:400 17px 'Lilita One',sans-serif;color:#4a1f00;background:linear-gradient(#fff1a8,#ffcf3d 60%,#e09a12);border:3px solid #8a5200;box-shadow:0 6px 0 #5a3000,0 14px 22px #000a}
+
+/* ---------- gate (join channels) ---------- */
+#gate{position:fixed;inset:0;z-index:30;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:28px 22px 60px;text-align:center;color:var(--cream);
+ background:radial-gradient(260px 260px at 50% 18%,rgba(255,190,80,.45),transparent 70%),repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,transparent 2px 84px),linear-gradient(#3b2110,#24120a 50%,#150803)}
+#gate>*{flex:none}
+.logo{width:140px;height:140px;border-radius:50%;padding:7px;margin-bottom:8px;background:conic-gradient(#fff1a8,#ffc93d,#a86500,#ffe27a,#fff1a8);box-shadow:0 10px 0 #7a4300,0 18px 30px #000a,0 0 30px rgba(255,190,60,.5)}
+.logo img{width:100%;height:100%;border-radius:50%;background:#fff;object-fit:cover;border:4px solid #8a5200}
+#gate h2{font-size:30px}
+#channels{width:100%;max-width:400px}
+#channels p{margin-bottom:6px}
+#gate .btn{width:100%;display:flex;align-items:center;justify-content:center;gap:14px;min-height:62px;margin-top:14px;font-size:21px;
+ background:linear-gradient(#ff7a7a,#d3202e 48%,#8f0a16) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;text-shadow:0 2px 0 #4a0309;box-shadow:0 6px 0 #4a0309,0 12px 18px #000a,inset 0 2px 0 rgba(255,255,255,.4)}
+#gate .btn span{font-size:26px}
+#gate .btn.check{margin-top:24px}
+#gate .btn.check{background:linear-gradient(#8dff80,#2fc83a 45%,#0b8a1d) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;text-shadow:0 2px 0 rgba(0,45,0,.75);box-shadow:0 6px 0 #064a10,0 12px 18px #000a,inset 0 2px 0 rgba(255,255,255,.5)}
+
+/* ---------- confirm popup ---------- */
+#mo{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;background:rgba(15,5,2,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mfade .2s}
+#mo[hidden]{display:none}
+@keyframes mfade{from{opacity:0}}
+.mbox{width:100%;max-width:400px;padding:24px 18px 20px;text-align:center;animation:mpop .32s cubic-bezier(.2,1.3,.4,1)}
+@keyframes mpop{from{opacity:0;transform:perspective(700px) rotateX(18deg) translateY(30px) scale(.92)}}
+.mico{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#fff1a8,#ffc93d 55%,#a86500);border:3px solid #8a5200;box-shadow:0 5px 0 #5a3000}
+.mico svg{width:38px;height:38px}
+.mbox h3{font-size:22px;line-height:1.2;margin-bottom:16px;color:var(--gold2);text-shadow:0 2px 0 #3a0508}
+.mdet{text-align:left;background:#2a0d06;border:3px solid #b9801a;border-radius:20px;padding:16px 16px 14px;box-shadow:inset 0 4px 10px #000c}
+.mdet small{display:block;font-size:12px;font-weight:800;letter-spacing:1px;color:#d9b070;text-transform:uppercase}
+.mdet b{display:block;margin-top:4px;font-size:17px;line-height:1.3;word-break:break-all;color:#fff3cf}
+.mdet b.amt{font-size:26px;color:var(--gold)}
+.mdet hr{border:0;border-top:2px dashed rgba(255,210,74,.35);margin:13px 0}
+.mdet .net{display:inline-block;margin-top:6px;font:400 15px 'Lilita One',sans-serif;background:#6dff9a;color:#07391a;border:2px solid #0b6b2a;border-radius:99px;padding:2px 14px}
+.mwarn{margin:14px 4px 16px;font-size:14px;font-weight:700;line-height:1.35;color:#ffb0b0}
+.mbtn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mbtn button{padding:13px 6px;font-size:20px}
+.mbtn button#m-no{background:linear-gradient(#ff7a7a,#d3202e 48%,#8f0a16) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;text-shadow:0 2px 0 #4a0309;box-shadow:0 6px 0 #4a0309,inset 0 2px 0 rgba(255,255,255,.4)}
+
+/* glow + shine layer on tap */
 .fx{position:fixed;z-index:70;pointer-events:none;animation:glow .42s ease-out forwards;box-shadow:0 0 0 2px #fff9,0 0 18px 5px var(--glow),inset 0 0 14px #fff8;will-change:transform,opacity}
 .fx i{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
 .fx i::after{content:'';position:absolute;top:0;bottom:0;width:45%;left:0;background:linear-gradient(100deg,transparent,#fffc,transparent);animation:shine .38s ease-out forwards}
 @keyframes glow{to{opacity:0;transform:scale(1.06)}}
 @keyframes shine{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(340%) skewX(-18deg)}}
-
-/* ---------- amount field with MAX button ---------- */
-.amtrow{position:relative;margin-top:10px}
-.amtrow input{margin-top:0;padding-right:96px}
-.amtrow .maxb{position:absolute;right:7px;top:7px;bottom:7px;min-width:70px;padding:0 16px;border-radius:11px;font-size:15px;letter-spacing:.5px;box-shadow:0 3px 0 #a86a00,inset 0 2px 0 #fff9}
-.amtrow .maxb.pressed:not(:disabled){transform:translateY(3px) scale(.97);box-shadow:0 0 0 #a86a00}
-
-/* ---------- professional confirm popup ---------- */
-#mo{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;background:rgba(8,10,40,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mfade .2s}
-#mo[hidden]{display:none}
-@keyframes mfade{from{opacity:0}}
-.mbox{width:100%;max-width:400px;background:#fff;color:#14102b;border-radius:30px;padding:24px 18px 20px;text-align:center;border:2px solid #14102b;box-shadow:0 9px 0 #14102b,0 24px 40px #0009;animation:mpop .32s cubic-bezier(.2,1.3,.4,1)}
-@keyframes mpop{from{opacity:0;transform:perspective(700px) rotateX(18deg) translateY(30px) scale(.92)}}
-.mico{width:76px;height:76px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(#ffe27a,#ffc928);border:2.5px solid #14102b;box-shadow:0 5px 0 #14102b}
-.mico svg{width:38px;height:38px}
-.mbox h3{font-size:22px;line-height:1.2;margin-bottom:16px}
-.mdet{text-align:left;background:#f3f0ff;border:2px solid #14102b;border-radius:22px;padding:16px 16px 14px}
-.mdet small{display:block;font-size:12px;font-weight:800;letter-spacing:1px;color:#6b6385;text-transform:uppercase}
-.mdet b{display:block;margin-top:4px;font-size:17px;line-height:1.3;word-break:break-all}
-.mdet b.amt{font-size:25px}
-.mdet hr{border:0;border-top:2px dashed #14102b44;margin:13px 0}
-.mdet .net{display:inline-block;margin-top:6px;font-weight:800;font-size:15px;background:#7af0bd;border:2px solid #14102b;border-radius:99px;padding:2px 14px}
-.mwarn{margin:14px 4px 16px;font-size:14px;font-weight:700;line-height:1.35}
-.mbtn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.mbtn button{padding:14px 6px;font-size:18px;color:#14102b;border:2px solid #14102b;border-radius:18px;background:linear-gradient(#fff,#ece9fa);box-shadow:0 6px 0 #14102b}
-.mbtn button.gold{background:linear-gradient(#ffe27a,#ffc928);box-shadow:0 6px 0 #14102b}
-.mbtn button.pressed:not(:disabled){box-shadow:0 1px 0 #14102b;transform:translateY(5px) scale(.97)}
-
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<div class="floor"></div>
-<div class="orb" style="width:54px;height:54px;left:-12px;top:22%"></div>
-<div class="orb" style="width:34px;height:34px;right:14px;top:56%;animation-delay:-3s"></div>
+<div class="bg"><i class="lights"></i><i class="lan l"></i><i class="lan r"></i><i class="stack a"></i><i class="stack b"></i><i class="stack c"></i><i class="stack d"></i><i class="flag l"></i><i class="flag r"></i></div>
 <div id="toast" role="status"></div>
 <div id="gate">
-<div class="logo"><img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="BabyDoge"></div>
+<div class="logo"><img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="BabyDoge" onerror="this.outerHTML='<div style=font-size:70px;line-height:120px>🐶</div>'"></div>
 <h2 id="gate-msg">Loading…</h2>
 <div id="channels" hidden>
 <p>Join all channels to open the app.</p>
@@ -142,24 +243,37 @@ nav button.pressed{transform:scale(.9);box-shadow:none}
 </div></div>
 
 <main>
-<header><span>$B@byDoge B@nck🏦</span><small id="uid"></small></header>
+<header class="top">
+ <div class="medal"><i>🐶</i><img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="" onerror="this.remove()"></div>
+ <div class="idp" id="uid">ID: -</div>
+ <div class="cpill"><i class="pawc">🐾</i><b id="cp">0</b><button class="plus" data-go="ads" aria-label="Earn more">+</button></div>
+</header>
 
 <section id="home" class="on">
- <button class="gold wide" data-go="ads" style="margin:0 0 18px">🔥 Watch ads, earn 200,000 each</button>
+ <div class="banner">
+  <svg class="bow" viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="bw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset="1" stop-color="#a30f1f"/></linearGradient></defs><path d="M60 38C40 8 6 4 6 26s34 20 54 12z" fill="url(#bw)" stroke="#6a0712" stroke-width="2"/><path d="M60 38C80 8 114 4 114 26s-34 20-54 12z" fill="url(#bw)" stroke="#6a0712" stroke-width="2"/><path d="M52 40L30 66l16-4 10-18zM68 40l22 26-16-4-10-18z" fill="#c4172a" stroke="#6a0712" stroke-width="2"/><ellipse cx="60" cy="36" rx="13" ry="12" fill="#e0202f" stroke="#6a0712" stroke-width="2"/><ellipse cx="56" cy="32" rx="5" ry="4" fill="#ff9a9a" opacity=".7"/></svg>
+  <div class="plaque"><h1>BabyDoge Bank</h1></div>
+  <div class="ribbon">Earn • Play • Withdraw</div>
+ </div>
+
  <div class="card hero">
-  <img class="coin" src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="BabyDoge" onerror="this.outerHTML='<div class=coin style=font-size:56px;line-height:96px>🐶</div>'">
-  <div>Your balance</div><div class="big" id="bal">0</div><div>BabyDoge</div>
+  <div class="bcoin"><img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="BabyDoge" onerror="this.outerHTML='<div class=coin>🐶</div>'"></div>
+  <div class="bmid"><div class="bt">Your Balance</div><div class="big" id="bal">0</div><div class="bn">🐾 BabyDoge 🐾</div></div>
  </div>
- <div class="card">
-  <h2>🎁 Daily bonus</h2><p>Claim 500,000 BabyDoge every 24 hours.</p>
-  <button class="gold wide" id="daily">Claim 500,000</button>
- </div>
- <div class="card"><h2>🎬 Earn with ads</h2>
-  <button class="coral wide" data-go="ads">♾️ Unlimited ads</button>
-  <button class="wide" data-go="team">🏆 Weekly refer contest</button></div>
+
+ <div class="card rowc"><div class="ric">🎁</div>
+  <div class="rtx"><h2>🎁 Daily Gift</h2><p>Claim <b id="dgrw">500,000</b> BabyDoge every 24 hours.</p></div>
+  <button id="daily">Claim<br>500,000</button></div>
+
+ <div class="card rowc"><div class="ric">🎬</div>
+  <div class="rtx"><h2>🎬 Earn with Ads</h2><p>Unlimited ads. Each one gives <b id="adrw2">200,000</b> BabyDoge.</p></div>
+  <button class="coral" id="wadbtn" data-go="ads">Watch Ads<br>+200,000</button></div>
+
+ <button class="silver wide" data-go="team"><span>🏆</span>Weekly Refer Contest<i>›</i></button>
 </section>
 
 <section id="ads">
+ <div class="ptitle">Ads</div>
  <div>
   <div class="card"><h2>♾️ Unlimited ads</h2><p>Claim <b id="adrw">200,000</b> BabyDoge per ad.</p>
    <div class="row"><span>Ads watched</span><b id="adcount">0</b></div></div>
@@ -168,42 +282,44 @@ nav button.pressed{transform:scale(.9);box-shadow:none}
 </section>
 
 <section id="earn">
- <h2 style="font-size:30px">Tasks</h2><p style="margin-bottom:14px">Complete social tasks and earn <b>5M BabyDoge</b> each.</p>
+ <div class="ptitle">Tasks</div><p style="margin-bottom:16px;text-align:center">Complete social tasks and earn <b>5M BabyDoge</b> each.</p>
  <div class="tbox" id="tasks"></div>
 </section>
 
 <section id="team">
- <button class="gold wide" data-go="ads" style="margin:0 0 18px">🎬 Watch ads</button>
+ <div class="ptitle">Team</div>
  <div class="card"><h2>👥 Invite friends</h2><p>You get <b id="refrw">7,000,000</b> BabyDoge for each verified friend.</p>
   <div class="linkrow"><textarea id="link" readonly rows="2" aria-label="Your referral link"></textarea><button class="gold" id="copy">📋 Copy</button></div><button class="wide" id="share">Share my link</button></div>
  <div class="card"><h2>🏆 Weekly refer contest</h2><p>Invite the most verified friends this week to reach the top 10.</p><div id="contest"></div></div>
  <div class="card"><h2>My team</h2><div id="refs"></div></div>
+ <button class="coral wide" data-go="ads" style="margin:0 0 22px">🎬 Watch ads</button>
 </section>
 
 <section id="wallet">
- <div class="card hero"><div>Available balance</div><div class="big" id="wbal">0</div><div>BabyDoge</div></div>
- <button class="coral wide" data-go="ads" style="margin:0 0 18px">🎬 Watch ads to grow your balance</button>
- <div class="wtabs"><button class="sel" id="tw">Withdraw</button><button id="th">Withdrawal history</button></div>
+ <div class="ptitle">Wallet</div>
+ <div class="card hero"><div class="bcoin"><img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="" onerror="this.outerHTML='<div class=coin>🐶</div>'"></div><div class="bmid"><div class="bt">Available</div><div class="big" id="wbal">0</div><div class="bn">🐾 BabyDoge 🐾</div></div></div>
+ <div class="wtabs"><button class="sel" id="tw">Withdraw</button><button id="th">History</button></div>
  <div class="card" id="pw"><h2>💰 Withdraw</h2><p class="min">Minimum withdraw: <span id="rules">60 Million</span></p>
   <div class="amtrow"><input id="amt" type="number" inputmode="numeric" placeholder="Amount"><button type="button" class="gold maxb" id="max">MAX</button></div>
   <input id="addr" placeholder="BEP20 wallet address (0x…)" autocomplete="off">
   <button class="gold wide" id="wd">Request withdrawal</button></div>
  <div class="card" id="ph" hidden><h2>Withdrawal history</h2><div id="hist"></div></div>
+ <button class="coral wide" data-go="ads" style="margin:0 0 22px">🎬 Watch ads to grow your balance</button>
 </section>
 </main>
 
 <nav>
- <button class="on" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>
- <button data-tab="ads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg>Ads</button>
- <button data-tab="earn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Tasks</button>
- <button data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 2.5 4 6"/></svg>Team</button>
- <button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 012 2v10H3zM3 7l13-4v4M16 14h2"/></svg>Wallet</button>
+ <button class="on" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home<i class="dot" id="dot-home"></i></button>
+ <button data-tab="ads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg>Ads<i class="dot" id="dot-ads"></i></button>
+ <button data-tab="earn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Tasks<i class="dot" id="dot-earn"></i></button>
+ <button data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 2.5 4 6"/></svg>Team<i class="dot" id="dot-team"></i></button>
+ <button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 012 2v10H3zM3 7l13-4v4M16 14h2"/></svg>Wallet<i class="dot" id="dot-wallet"></i></button>
 </nav>
 
 <!-- Withdrawal confirmation popup -->
 <div id="mo" hidden>
  <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="m-title">
-  <div class="mico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z" fill="#14102b"/><path d="M12 2v20c4.500-2 8-6 8-11V5z" fill="#ffc928" opacity=".0"/><path d="M12 4.300L6 6.500V11c0 3.800 2.500 7 6 8.800z" fill="#ffe27a"/></svg></div>
+  <div class="mico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z" fill="#8e0f1d"/><path d="M12 4.300L6 6.500V11c0 3.800 2.500 7 6 8.800z" fill="#ff8a8a"/></svg></div>
   <h3 id="m-title">Please carefully confirm your withdrawal information</h3>
   <div class="mdet">
    <small>Wallet address</small><b id="m-addr"></b>
@@ -231,6 +347,8 @@ const TASKS=[
  ['yt1','YouTube 1','https://youtube.com/@cryptotech2.1'],
  ['yt2','YouTube 2','https://youtube.com/@noor-e-eman-j4x']];
 const $=id=>document.getElementById(id), fmt=n=>Math.floor(+n||0).toLocaleString('en-US');
+const sh=n=>{n=+n||0;return n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':fmt(n)};
+const dot=(id,on)=>{const e=$('dot-'+id);if(e)e.classList.toggle('on',!!on)};
 const tg=window.Telegram&&Telegram.WebApp, user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
 // Only inside the Telegram bot: everywhere else the page stays closed
 if(!(tg&&tg.initData)){
@@ -316,12 +434,15 @@ $('tw').onclick=()=>wtab(false);$('th').onclick=()=>wtab(true);
 function timer(){
  if(!S)return;const l=dailyLeft(),b=$('daily');
  b.disabled=busy||l>0;
- b.textContent=l>0?'Next bonus in '+new Date(l).toISOString().slice(11,19):'Claim 500,000';
+ b.innerHTML=l>0?'Next gift<br>'+new Date(l).toISOString().slice(11,19):'Claim<br>'+fmt((S.rewards&&S.rewards.daily)||5e5);
 }
 function render(){
  $('bal').textContent=$('wbal').textContent=fmt(S.balance);
+ $('cp').textContent=sh(S.balance);
  $('adcount').textContent=fmt(watched());
- $('adrw').textContent=fmt((S.ads&&S.ads.reward)||2e5);
+ const adr=fmt((S.ads&&S.ads.reward)||2e5);
+ $('adrw').textContent=adr;$('adrw2').textContent=adr;$('wadbtn').innerHTML='Watch Ads<br>+'+adr;
+ $('dgrw').textContent=fmt((S.rewards&&S.rewards.daily)||5e5);
  const rw=S.rewards||{};$('refrw').textContent=fmt(rw.ref||7e6);
  uRender();
  $('tasks').innerHTML=TASKS.map(([id,name])=>{
@@ -332,6 +453,10 @@ function render(){
  const q=rules();
  $('rules').textContent=q.min/1e6+' Million';
  $('hist').innerHTML=(S.withdrawals||[]).map(w=>row(new Date(w.date).toLocaleDateString()+' · '+fmt(w.amount),badge(w.status))).join('')||'<p>No withdrawals yet.</p>';
+ // red notification dots on the bottom bar
+ dot('ads',true);
+ dot('earn',TASKS.some(t=>!(S.tasks&&S.tasks[t[0]])));
+ dot('wallet',+S.balance>=q.min);
  timer();
 }
 
@@ -419,7 +544,7 @@ $('wd').onclick=()=>run(async()=>{
  $('amt').value='';toast('Withdrawal is processing');wtab(true);
 });
 
-$('uid').textContent=user?'ID '+user.id:'';
+$('uid').textContent=user?'ID: '+user.id:'ID: -';
 $('link').value='https://t.me/'+BOT+'?start='+(user?user.id:'');
 $('copy').onclick=async()=>{
  const v=$('link').value;let ok=false;
@@ -445,7 +570,7 @@ addEventListener('pointerdown',e=>{
  const b=e.target.closest('button');
  if(b&&!b.disabled){const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='ripple';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.append(s);setTimeout(()=>s.remove(),500);tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred('medium')}
  const c=e.target.closest('.card');
- if(c&&!b){const r=c.getBoundingClientRect();c.style.transform='rotateX('+-((e.clientY-r.top)/r.height-.5)*10+'deg) rotateY('+((e.clientX-r.left)/r.width-.5)*10+'deg)'}
+ if(c&&!b){const r=c.getBoundingClientRect();c.style.transform='rotateX('+-((e.clientY-r.top)/r.height-.5)*8+'deg) rotateY('+((e.clientX-r.left)/r.width-.5)*8+'deg)'}
 });
 ['pointerup','pointercancel'].forEach(v=>addEventListener(v,()=>document.querySelectorAll('.card').forEach(c=>c.style.transform='')));
 // 3D press + glow + shine. The glow is a separate layer, so it survives list re-renders
@@ -455,10 +580,10 @@ addEventListener('pointerdown',e=>{
  b.classList.add('pressed');
  const t0=Date.now(), up=()=>{setTimeout(()=>b.classList.remove('pressed'),Math.max(0,110-(Date.now()-t0)));removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
- const el=b.closest('nav')?b.querySelector('svg'):b, r=el.getBoundingClientRect(), f=document.createElement('div');
+ const el=b, r=el.getBoundingClientRect(), f=document.createElement('div');
  f.className='fx';f.innerHTML='<i></i>';
  f.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;border-radius:'+getComputedStyle(el).borderRadius;
- f.style.setProperty('--glow',b.matches('.gold,nav button,.task button')?'#ffc53d':b.matches('.coral')?'#ff6b81':b.closest('#gate')?'#8b5cf6':'#5ff5e7');
+ f.style.setProperty('--glow',b.matches('.gold,nav button,.task button')?'#ffc53d':b.matches('.coral')?'#ff6b81':'#6bff72');
  document.body.append(f);setTimeout(()=>f.remove(),450);
 });
 addEventListener('scroll',()=>document.querySelectorAll('.fx').forEach(f=>f.remove()),{passive:true});
