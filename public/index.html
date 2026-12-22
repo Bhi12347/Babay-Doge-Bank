@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>$B@byDoge B@nck🏦</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://libtl.com/sdk.js" data-zone="12348157" data-sdk="show_12348157"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -149,7 +149,12 @@ header span{font-size:19px}
 </nav>
 
 <script>
-const API='https://usdc-one-2-a7me.onrender.com', BOT='BabyDogeBankTg_Bot', DAY=864e5;
+const BOT='BabyDogeBankTg_Bot', DAY=864e5, ADSGRAM_BLOCK='67143';
+let API='https://usdc-one-2-a7me.onrender.com';
+// If this page is served by the BabyDoge server itself, use that same server
+async function findApi(){
+ try{const r=await fetch('/api/ping',{signal:AbortSignal.timeout(60000)});const d=await r.json();if(d.version==='babydoge-bank-pg-v1')API=location.origin}catch(e){}
+}
 const TG='M21.5 3.5L2.5 11l5.5 2 2 6 3-3.500 5 3.500zM9 13l9-6.500-7 8z', YT='M3 6h18a1 1 0 011 1v10a1 1 0 01-1 1H3a1 1 0 01-1-1V7a1 1 0 011-1zM10 9v6l5-3z';
 const TASKS=[
  ['tg2','Join Payment Channel','https://t.me/paymentchanneluta'],
@@ -158,35 +163,31 @@ const TASKS=[
  ['yt2','YouTube 2','https://youtube.com/@noor-e-eman-j4x']];
 const $=id=>document.getElementById(id), fmt=n=>Math.floor(+n||0).toLocaleString('en-US');
 const tg=window.Telegram&&Telegram.WebApp, user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
-if(tg){tg.ready();tg.expand()}
+// Only inside the Telegram bot: everywhere else the page stays closed
+if(!(tg&&tg.initData)){
+ document.body.innerHTML='<div id="gate"><h2>🔒 Open only in Telegram</h2><p>Please open this app from the bot.</p><a href="https://t.me/'+BOT+'" style="color:#ffd45c;font-weight:800;font-size:18px">Open @'+BOT+'</a></div>';
+ throw new Error('Telegram only');
+}
+tg.ready();tg.expand();
 let S=null, offset=0, busy=false, adToken=null, opened={};
 let dev;try{dev=localStorage.getItem('ax_did')}catch(e){}
 dev=dev||Date.now()+'-'+Math.random().toString(16).slice(2);
 try{localStorage.setItem('ax_did',dev)}catch(e){}
 
+// Adsgram
+let adsgram=null;
+try{if(window.Adsgram)adsgram=window.Adsgram.init({blockId:ADSGRAM_BLOCK})}catch(e){}
+
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
 function open_(u){if(tg&&u.startsWith('https://t.me/'))tg.openTelegramLink(u);else if(tg)tg.openLink(u);else open(u)}
 
-// Demo mode: outside Telegram, sample data only, nothing is sent to the server
-const DEMO=!(tg&&tg.initData);
-const M={balance:1000000,isVerified:true,daily:{lastClaim:0},ads:{reward:200000,watched:0},tasks:{},proof:null,referrals:[],withdrawals:[{date:Date.now(),amount:60000000,status:'PENDING'},{date:Date.now()-864e5,amount:60000000,status:'PAID'}]};
-function mock(path,b){
- if(path==='/api/daily/claim'){M.daily.lastClaim=Date.now();M.balance+=500000}
- if(path==='/api/ad/claim'){M.ads.watched++;M.balance+=200000}
- if(path==='/api/task'||path==='/api/yt/claim'){M.tasks[b.taskId]=true;M.proof=null;M.balance+=5000000}
- if(path==='/api/yt/submit')M.proof={task:b.taskId};
- if(path==='/api/refcontest')return{ok:true,contest:{mine:0,rank:0,top:[],prizes:[]}};
- set({...M,serverTime:Date.now()});
- return{ok:true,token:'demo'};
-}
-
 async function api(path,body){
- if(DEMO)return mock(path,body);
  try{
-  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json','x-init-data':tg?tg.initData:'','x-device-id':dev,'x-device-fp':dev,'x-device-fp2':dev,'x-ts':String(Date.now()),'x-nonce':Date.now()+'-'+Math.random().toString(16).slice(2)},body:JSON.stringify(body||{}),signal:AbortSignal.timeout(60000)});
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json','x-init-data':tg.initData,'x-device-id':dev,'x-device-fp':dev,'x-device-fp2':dev,'x-ts':String(Date.now()),'x-nonce':Date.now()+'-'+Math.random().toString(16).slice(2)},body:JSON.stringify(body||{}),signal:AbortSignal.timeout(60000)});
   const d=await r.json();
   if(d.data)set(d.data);
   if(!r.ok&&!d.error)d.error='Server error ('+r.status+')';
+  if(r.status===401)d.error='Session expired. Close the app and open it again from the bot.';
   if(d.code==='NOT_JOINED'||(d.missing&&d.missing.length)||/join all channels|verify channels/i.test(d.error||''))gate();
   return d;
  }catch(e){return{ok:false,error:'Server did not respond. Try again in a minute.'}}
@@ -231,7 +232,8 @@ const fail=r=>{if(!r.ok)toast(r.error||'Something went wrong');return !r.ok};
 
 $('daily').onclick=()=>run(async()=>{if(fail(await api('/api/daily/claim')))return;toast('Daily bonus claimed!')});
 
-const rewarded=async()=>{if(DEMO||typeof show_12348157!=='function')return;try{await show_12348157()}catch(e){}};
+// optional ad before a task claim
+const rewarded=async()=>{if(!adsgram)return;try{await adsgram.show()}catch(e){}};
 let adIdx=-1,uCount=6;
 const adCard=(title,reward,hint,btn)=>'<div class="ad"><div class="art">🎬<img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="" onerror="this.remove()"></div><div class="info"><b>'+title+'</b><em>+'+reward+' BabyDoge</em><small>'+hint+'</small></div>'+btn+'</div>';
 const btn=(i,cls,text,off)=>'<button class="'+cls+'" data-i="'+i+'"'+(off?' disabled':'')+'>'+text+'</button>';
@@ -250,12 +252,15 @@ const unlimited=()=>run(async()=>{
  if(adToken){const r=await api('/api/ad/claim',{token:adToken});
   if(fail(r)){if(/expired|invalid|full ad|too early/i.test(r.error))adToken=null;return}
   adToken=null;return toast('Reward claimed!')}
- if(DEMO){adToken='demo';return toast('Demo: ad skipped. Tap Claim reward.')}
- if(typeof show_12348157!=='function')return toast('Ad is not ready. Try again shortly.');
+ if(!adsgram)return toast('Ad is not ready. Try again shortly.');
  const st=await api('/api/ad/start');if(fail(st))return;
- const t0=Date.now();
- try{await show_12348157()}catch(e){return toast('Ad not completed')}
- if(Date.now()-t0<14500)return toast('Watch the full 15 seconds');
+ // Reward only if the ad is completed after at least 15 seconds, without leaving early
+ const t0=Date.now();let leftEarly=false,done=true;
+ const onHide=()=>{if(document.hidden&&Date.now()-t0<15000)leftEarly=true};
+ document.addEventListener('visibilitychange',onHide);
+ try{await adsgram.show()}catch(e){done=false}
+ document.removeEventListener('visibilitychange',onHide);
+ if(!done||leftEarly||Date.now()-t0<15000){adIdx=-1;return toast('Ad not completed. Tap Open and watch the full ad.')}
  adToken=st.token;toast('Ad watched. Tap Claim reward.');
 });
 
@@ -265,12 +270,6 @@ async function loadContest(){
  $('contest').innerHTML=row('Your friends this week',fmt(c.mine))+row('Your rank',c.rank?'#'+(+c.rank):'-')+
   (c.top||[]).map((t,i)=>row('#'+(i+1)+' · ID '+String(t.id).replace(/[^0-9*]/g,''),fmt(t.count)+' friends'+(c.prizes&&c.prizes[i]?' · '+fmt(c.prizes[i]):''))).join('');
 }
-
-// automatic ads, same as the old bot
-let lastAuto=Date.now()-90000;
-function autoAd(){if(DEMO||busy||Date.now()-lastAuto<120000||typeof show_12348157!=='function')return;lastAuto=Date.now();
- try{const x=show_12348157('pop');x&&x.catch&&x.catch(()=>{})}catch(e){}}
-addEventListener('load',()=>{if(!DEMO&&typeof show_12348157==='function')show_12348157({type:'inApp',inAppSettings:{frequency:3,capping:0.1,interval:30,timeout:5,everyPage:false}})});
 
 $('tasks').onclick=e=>{
  const id=e.target.dataset.task;if(!id)return;
@@ -288,13 +287,12 @@ $('wd').onclick=()=>run(async()=>{
  const q=rules(),amount=+$('amt').value,address=$('addr').value.trim();
  if(amount<q.min||amount>S.balance)return toast('Check the amount');
  if(!/^0x[a-fA-F0-9]{40}$/.test(address))return toast('Invalid wallet address');
- if(DEMO)return toast('Demo mode: withdrawal is off');
  if(!confirm('Send '+fmt(amount)+' BabyDoge to\n'+address+'?'))return;
  if(fail(await api('/api/withdraw',{amount,address})))return;
  $('amt').value='';toast('Withdrawal is processing');wtab(true);
 });
 
-$('uid').textContent=user?'ID '+user.id:DEMO?'Demo':'';
+$('uid').textContent=user?'ID '+user.id:'';
 $('link').value='https://t.me/'+BOT+'?start='+(user?user.id:'');
 $('share').onclick=()=>open_('https://t.me/share/url?url='+encodeURIComponent($('link').value));
 $('channels').onclick=e=>{if(e.target.dataset.link)open_(e.target.dataset.link)};
@@ -305,7 +303,6 @@ function go(id){
  document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===id));
  scrollTo(0,0);
  if(id==='team')loadContest();
- autoAd();
 }
 addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-go]');if(b)go(b.dataset.tab||b.dataset.go)});
 // ripple on buttons + 3D tilt on cards
@@ -318,7 +315,8 @@ addEventListener('pointerdown',e=>{
 ['pointerup','pointercancel'].forEach(v=>addEventListener(v,()=>document.querySelectorAll('.card').forEach(c=>c.style.transform='')));
 setInterval(timer,1000);
 
-(async()=>{const r=await api('/api/me');
+(async()=>{await findApi();
+ const r=await api('/api/me');
  if(!S){$('gate-msg').textContent=r.error||'Open this app from the Telegram bot';return}
  if(S.isVerified)$('gate').style.display='none';else gate()})();
 </script>
