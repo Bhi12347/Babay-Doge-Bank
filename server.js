@@ -1829,7 +1829,7 @@ httpServer.keepAliveTimeout = 65 * 1000;
 httpServer.headersTimeout = 66 * 1000;
 async function sendWelcome(chatId, reply_markup) {
     const text = '🐶 <b>Welcome to BabyDoge Bank</b> 🐶🏦\n\n' +
-        '🪙 Tap &amp; Earn BabyDoge\n' +
+        '🪙 Calaim Daily Bonouses\n' +
         '📺 Unlimited Ads &amp; Rewards\n' +
         '🎯 Complete Daily Tasks\n' +
         '👥 Invite Friends &amp; Earn More\n\n' +
