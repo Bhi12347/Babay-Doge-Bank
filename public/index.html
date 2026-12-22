@@ -83,6 +83,17 @@ nav button.on svg{color:#141a4a;background:linear-gradient(#ffe58a,#ffae1a);box-
 .task button:disabled{filter:none;opacity:1;background:#e6e2f2;color:#62597f;box-shadow:0 4px 0 #9d99ac}
 .wtabs button{font-size:14px;white-space:nowrap;padding:11px 4px}
 header span{font-size:19px}
+.linkrow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.linkrow textarea{flex:1;min-width:0;resize:none;overflow:hidden;word-break:break-all;font:700 12px/1.5 'Baloo 2',sans-serif;padding:9px 10px;border-radius:14px;border:2px solid #777eea;background:#161950;color:#fff;box-shadow:inset 0 4px 8px #0008;field-sizing:content}
+.linkrow button{flex:none;padding:11px 14px}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease-out,box-shadow .07s ease-out,filter .15s}
+button.pressed:not(:disabled){transform:translateY(5px) scale(.97);box-shadow:0 1px 0 #0006,0 3px 8px #0006,inset 0 3px 6px #0003;filter:brightness(1.1)}
+nav button.pressed{transform:scale(.9);box-shadow:none}
+.fx{position:fixed;z-index:40;pointer-events:none;animation:glow .42s ease-out forwards;box-shadow:0 0 0 2px #fff9,0 0 18px 5px var(--glow),inset 0 0 14px #fff8;will-change:transform,opacity}
+.fx i{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.fx i::after{content:'';position:absolute;top:0;bottom:0;width:45%;left:0;background:linear-gradient(100deg,transparent,#fffc,transparent);animation:shine .38s ease-out forwards}
+@keyframes glow{to{opacity:0;transform:scale(1.06)}}
+@keyframes shine{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(340%) skewX(-18deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -136,7 +147,7 @@ header span{font-size:19px}
 <section id="team">
  <button class="gold wide" data-go="ads" style="margin:0 0 18px">🎬 Watch ads</button>
  <div class="card"><h2>👥 Invite friends</h2><p>You get <b id="refrw">7,000,000</b> BabyDoge for each verified friend.</p>
-  <input id="link" type="hidden"><button class="gold wide" id="copy">📋 Copy my link</button><button class="wide" id="share">Share my link</button></div>
+  <div class="linkrow"><textarea id="link" readonly rows="2" aria-label="Your referral link"></textarea><button class="gold" id="copy">📋 Copy</button></div><button class="wide" id="share">Share my link</button></div>
  <div class="card"><h2>🏆 Weekly refer contest</h2><p>Invite the most verified friends this week to reach the top 10.</p><div id="contest"></div></div>
  <div class="card"><h2>My team</h2><div id="refs"></div></div>
 </section>
@@ -370,6 +381,20 @@ addEventListener('pointerdown',e=>{
  if(c&&!b){const r=c.getBoundingClientRect();c.style.transform='rotateX('+-((e.clientY-r.top)/r.height-.5)*10+'deg) rotateY('+((e.clientX-r.left)/r.width-.5)*10+'deg)'}
 });
 ['pointerup','pointercancel'].forEach(v=>addEventListener(v,()=>document.querySelectorAll('.card').forEach(c=>c.style.transform='')));
+// 3D press + glow + shine. The glow is a separate layer, so it survives list re-renders
+addEventListener('pointerdown',e=>{
+ const b=e.target.closest('button');
+ if(!b||b.disabled)return;
+ b.classList.add('pressed');
+ const t0=Date.now(), up=()=>{setTimeout(()=>b.classList.remove('pressed'),Math.max(0,110-(Date.now()-t0)));removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+ addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ const el=b.closest('nav')?b.querySelector('svg'):b, r=el.getBoundingClientRect(), f=document.createElement('div');
+ f.className='fx';f.innerHTML='<i></i>';
+ f.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;border-radius:'+getComputedStyle(el).borderRadius;
+ f.style.setProperty('--glow',b.matches('.gold,nav button,.task button')?'#ffc53d':b.matches('.coral')?'#ff6b81':b.closest('#gate')?'#8b5cf6':'#5ff5e7');
+ document.body.append(f);setTimeout(()=>f.remove(),450);
+});
+addEventListener('scroll',()=>document.querySelectorAll('.fx').forEach(f=>f.remove()),{passive:true});
 setInterval(timer,1000);
 
 (async()=>{await Promise.all([findApi(),identify()]);
