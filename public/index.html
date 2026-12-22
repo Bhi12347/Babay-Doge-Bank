@@ -44,7 +44,7 @@ nav button .ripple{display:none}
 nav svg{display:block;width:46px;height:36px;padding:7px 12px;margin:0 auto 2px;border-radius:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s,background .2s}
 nav button.on{color:#ffd45c}
 nav button.on svg{color:#141a4a;background:linear-gradient(#ffe58a,#ffae1a);box-shadow:0 4px 0 #a86a00,0 8px 16px #ffb01f66;transform:translateY(-5px)}
-#toast{position:fixed;top:12px;left:5%;right:5%;background:#fff;color:#10163f;padding:12px;border-radius:14px;font-weight:700;text-align:center;box-shadow:0 6px 0 #ffb01f;z-index:30;display:none}
+#toast{position:fixed;top:12px;left:5%;right:5%;background:#fff;color:#10163f;padding:12px;border-radius:14px;font-weight:700;text-align:center;box-shadow:0 6px 0 #ffb01f;z-index:60;display:none}
 #gate{position:fixed;inset:0;z-index:20;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:28px 24px 90px;text-align:center;color:#6b6385;background:radial-gradient(circle at 85% 18%,#a47bf033 0 7px,transparent 8px),radial-gradient(circle at 12% 34%,#a47bf044 0 6px,transparent 7px),radial-gradient(circle at 92% 72%,#8b4fe855 0 6px,transparent 7px),linear-gradient(#ebe6ff,#f5f3ff 45%,#ede8ff)}
 #gate::after{content:'';position:fixed;left:-20%;right:-20%;bottom:-70px;height:140px;border-radius:48% 52% 0 0;background:#8b5cf633;pointer-events:none}
 #gate>*{flex:none}
@@ -89,11 +89,39 @@ header span{font-size:19px}
 button{touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .07s ease-out,box-shadow .07s ease-out,filter .15s}
 button.pressed:not(:disabled){transform:translateY(5px) scale(.97);box-shadow:0 1px 0 #0006,0 3px 8px #0006,inset 0 3px 6px #0003;filter:brightness(1.1)}
 nav button.pressed{transform:scale(.9);box-shadow:none}
-.fx{position:fixed;z-index:40;pointer-events:none;animation:glow .42s ease-out forwards;box-shadow:0 0 0 2px #fff9,0 0 18px 5px var(--glow),inset 0 0 14px #fff8;will-change:transform,opacity}
+.fx{position:fixed;z-index:70;pointer-events:none;animation:glow .42s ease-out forwards;box-shadow:0 0 0 2px #fff9,0 0 18px 5px var(--glow),inset 0 0 14px #fff8;will-change:transform,opacity}
 .fx i{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
 .fx i::after{content:'';position:absolute;top:0;bottom:0;width:45%;left:0;background:linear-gradient(100deg,transparent,#fffc,transparent);animation:shine .38s ease-out forwards}
 @keyframes glow{to{opacity:0;transform:scale(1.06)}}
 @keyframes shine{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(340%) skewX(-18deg)}}
+
+/* ---------- amount field with MAX button ---------- */
+.amtrow{position:relative;margin-top:10px}
+.amtrow input{margin-top:0;padding-right:96px}
+.amtrow .maxb{position:absolute;right:7px;top:7px;bottom:7px;min-width:70px;padding:0 16px;border-radius:11px;font-size:15px;letter-spacing:.5px;box-shadow:0 3px 0 #a86a00,inset 0 2px 0 #fff9}
+.amtrow .maxb.pressed:not(:disabled){transform:translateY(3px) scale(.97);box-shadow:0 0 0 #a86a00}
+
+/* ---------- professional confirm popup ---------- */
+#mo{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;overflow-y:auto;background:rgba(8,10,40,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mfade .2s}
+#mo[hidden]{display:none}
+@keyframes mfade{from{opacity:0}}
+.mbox{width:100%;max-width:400px;background:#fff;color:#14102b;border-radius:30px;padding:24px 18px 20px;text-align:center;border:2px solid #14102b;box-shadow:0 9px 0 #14102b,0 24px 40px #0009;animation:mpop .32s cubic-bezier(.2,1.3,.4,1)}
+@keyframes mpop{from{opacity:0;transform:perspective(700px) rotateX(18deg) translateY(30px) scale(.92)}}
+.mico{width:76px;height:76px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(#ffe27a,#ffc928);border:2.5px solid #14102b;box-shadow:0 5px 0 #14102b}
+.mico svg{width:38px;height:38px}
+.mbox h3{font-size:22px;line-height:1.2;margin-bottom:16px}
+.mdet{text-align:left;background:#f3f0ff;border:2px solid #14102b;border-radius:22px;padding:16px 16px 14px}
+.mdet small{display:block;font-size:12px;font-weight:800;letter-spacing:1px;color:#6b6385;text-transform:uppercase}
+.mdet b{display:block;margin-top:4px;font-size:17px;line-height:1.3;word-break:break-all}
+.mdet b.amt{font-size:25px}
+.mdet hr{border:0;border-top:2px dashed #14102b44;margin:13px 0}
+.mdet .net{display:inline-block;margin-top:6px;font-weight:800;font-size:15px;background:#7af0bd;border:2px solid #14102b;border-radius:99px;padding:2px 14px}
+.mwarn{margin:14px 4px 16px;font-size:14px;font-weight:700;line-height:1.35}
+.mbtn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mbtn button{padding:14px 6px;font-size:18px;color:#14102b;border:2px solid #14102b;border-radius:18px;background:linear-gradient(#fff,#ece9fa);box-shadow:0 6px 0 #14102b}
+.mbtn button.gold{background:linear-gradient(#ffe27a,#ffc928);box-shadow:0 6px 0 #14102b}
+.mbtn button.pressed:not(:disabled){box-shadow:0 1px 0 #14102b;transform:translateY(5px) scale(.97)}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -157,7 +185,7 @@ nav button.pressed{transform:scale(.9);box-shadow:none}
  <button class="coral wide" data-go="ads" style="margin:0 0 18px">🎬 Watch ads to grow your balance</button>
  <div class="wtabs"><button class="sel" id="tw">Withdraw</button><button id="th">Withdrawal history</button></div>
  <div class="card" id="pw"><h2>💰 Withdraw</h2><p class="min">Minimum withdraw: <span id="rules">60 Million</span></p>
-  <input id="amt" type="number" inputmode="numeric" placeholder="Amount">
+  <div class="amtrow"><input id="amt" type="number" inputmode="numeric" placeholder="Amount"><button type="button" class="gold maxb" id="max">MAX</button></div>
   <input id="addr" placeholder="BEP20 wallet address (0x…)" autocomplete="off">
   <button class="gold wide" id="wd">Request withdrawal</button></div>
  <div class="card" id="ph" hidden><h2>Withdrawal history</h2><div id="hist"></div></div>
@@ -171,6 +199,23 @@ nav button.pressed{transform:scale(.9);box-shadow:none}
  <button data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 2.5 4 6"/></svg>Team</button>
  <button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 012 2v10H3zM3 7l13-4v4M16 14h2"/></svg>Wallet</button>
 </nav>
+
+<!-- Withdrawal confirmation popup -->
+<div id="mo" hidden>
+ <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="mico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z" fill="#14102b"/><path d="M12 2v20c4.500-2 8-6 8-11V5z" fill="#ffc928" opacity=".0"/><path d="M12 4.300L6 6.500V11c0 3.800 2.500 7 6 8.800z" fill="#ffe27a"/></svg></div>
+  <h3 id="m-title">Please carefully confirm your withdrawal information</h3>
+  <div class="mdet">
+   <small>Wallet address</small><b id="m-addr"></b>
+   <hr>
+   <small>Withdrawal amount</small><b class="amt" id="m-amt"></b>
+   <hr>
+   <small>Network</small><span class="net">BabyDoge • BEP-20 (BSC)</span>
+  </div>
+  <p class="mwarn">⚠️ Wrong address or network means your funds are lost forever.</p>
+  <div class="mbtn"><button type="button" id="m-no">Re-enter</button><button type="button" class="gold" id="m-ok">Confirm</button></div>
+ </div>
+</div>
 
 <script>
 const BOT='BabyDogeBankTg_Bot', DAY=864e5, ADSGRAM_BLOCK='67143';
@@ -343,11 +388,33 @@ $('tasks').onclick=e=>{
  })
 };
 
+/* Professional confirmation popup (replaces the browser confirm box) */
+function confirmWd(amount,address){
+ return new Promise(res=>{
+  $('m-addr').textContent=address;
+  $('m-amt').textContent=fmt(amount)+' BabyDoge';
+  const mo=$('mo');mo.hidden=false;
+  const done=v=>{mo.hidden=true;mo.onclick=null;$('m-ok').onclick=null;$('m-no').onclick=null;res(v)};
+  $('m-ok').onclick=()=>done(true);
+  $('m-no').onclick=()=>done(false);
+  mo.onclick=e=>{if(e.target===mo)done(false)};
+ });
+}
+
+/* MAX: fill the whole available balance into the amount field */
+$('max').onclick=()=>{
+ if(!S)return toast('Please wait, loading your balance…');
+ const b=Math.floor(+S.balance||0);
+ if(b<=0)return toast('Your balance is 0');
+ $('amt').value=b;
+};
+
 $('wd').onclick=()=>run(async()=>{
  const q=rules(),amount=+$('amt').value,address=$('addr').value.trim();
- if(amount<q.min||amount>S.balance)return toast('Check the amount');
+ if(amount<q.min)return toast('Minimum withdraw is '+fmt(q.min)+' BabyDoge');
+ if(amount>S.balance)return toast('Insufficient balance. You have '+fmt(S.balance)+' BabyDoge');
  if(!/^0x[a-fA-F0-9]{40}$/.test(address))return toast('Invalid wallet address');
- if(!confirm('Send '+fmt(amount)+' BabyDoge to\n'+address+'?'))return;
+ if(!(await confirmWd(amount,address)))return;
  if(fail(await api('/api/withdraw',{amount,address})))return;
  $('amt').value='';toast('Withdrawal is processing');wtab(true);
 });
