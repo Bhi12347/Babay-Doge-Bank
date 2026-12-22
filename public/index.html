@@ -45,7 +45,17 @@ nav svg{display:block;width:46px;height:36px;padding:7px 12px;margin:0 auto 2px;
 nav button.on{color:#ffd45c}
 nav button.on svg{color:#141a4a;background:linear-gradient(#ffe58a,#ffae1a);box-shadow:0 4px 0 #a86a00,0 8px 16px #ffb01f66;transform:translateY(-5px)}
 #toast{position:fixed;top:12px;left:5%;right:5%;background:#fff;color:#10163f;padding:12px;border-radius:14px;font-weight:700;text-align:center;box-shadow:0 6px 0 #ffb01f;z-index:30;display:none}
-#gate{position:fixed;inset:0;z-index:20;background:#141852;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:24px;text-align:center}
+#gate{position:fixed;inset:0;z-index:20;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:28px 24px 90px;text-align:center;color:#6b6385;background:radial-gradient(circle at 85% 18%,#a47bf033 0 7px,transparent 8px),radial-gradient(circle at 12% 34%,#a47bf044 0 6px,transparent 7px),radial-gradient(circle at 92% 72%,#8b4fe855 0 6px,transparent 7px),linear-gradient(#ebe6ff,#f5f3ff 45%,#ede8ff)}
+#gate::after{content:'';position:fixed;left:-20%;right:-20%;bottom:-70px;height:140px;border-radius:48% 52% 0 0;background:#8b5cf633;pointer-events:none}
+#gate>*{flex:none}
+.logo{width:136px;height:136px;border-radius:50%;padding:5px;background:conic-gradient(#6d28d9,#c4b5fd,#ede9fe,#6d28d9);box-shadow:0 14px 34px #7c3aed44;margin-bottom:8px}
+.logo img{width:100%;height:100%;border-radius:50%;background:#fff;object-fit:cover;border:5px solid #fff}
+#gate h2{font-size:28px;line-height:1.25;color:#5b21b6}
+#channels{width:100%;max-width:400px}
+#gate .btn{width:100%;display:flex;align-items:center;justify-content:center;gap:14px;min-height:64px;margin-top:12px;font-size:17px;color:#fff;border-radius:20px;border:1px solid #a78bfa;background:linear-gradient(#8b4cf0,#6d2ee0);box-shadow:0 10px 22px #6d28d955}
+#gate .btn span{font-size:24px}
+#gate .btn.check{margin-top:22px;color:#4c1d95;background:#ede9fe;border-color:#8b5cf6;box-shadow:0 8px 20px #6d28d922}
+#gate .btn:active{transform:scale(.97)}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 9px;margin-top:12px}.grid button{padding:8px 2px;font-size:14px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
 .seg button:not(.sel){filter:brightness(.6)}
@@ -81,12 +91,15 @@ header span{font-size:19px}
 <div class="orb" style="width:54px;height:54px;left:-12px;top:22%"></div>
 <div class="orb" style="width:34px;height:34px;right:14px;top:56%;animation-delay:-3s"></div>
 <div id="toast" role="status"></div>
-<div id="gate"><h2 id="gate-msg">Loading…</h2>
+<div id="gate">
+<div class="logo"><img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="BabyDoge"></div>
+<h2 id="gate-msg">Loading…</h2>
 <div id="channels" hidden>
-<button class="wide" data-link="https://t.me/updatechanneluta">Join channel 1</button>
-<button class="wide coral" data-link="https://youtube.com/@cryptotech2.1">Subscribe on YouTube</button>
-<button class="wide" data-link="https://t.me/paymentchanneluta">Join payment channel</button>
-<button class="wide gold" id="verify">I’ve joined, check again</button>
+<p>Join all channels to open the app.</p>
+<button class="btn" data-link="https://t.me/updatechanneluta"><span>🚀</span>Official Channel</button>
+<button class="btn" data-link="https://youtube.com/@cryptotech2.1"><span>▶️</span>YouTube Channel</button>
+<button class="btn" data-link="https://t.me/paymentchanneluta"><span>💰</span>Payment Channel</button>
+<button class="btn check" id="verify"><span>✅</span>I have joined – Check</button>
 </div></div>
 
 <main>
@@ -192,7 +205,7 @@ async function api(path,body){
   return d;
  }catch(e){return{ok:false,error:'Server did not respond. Try again in a minute.'}}
 }
-function gate(){$('gate').style.display='flex';$('gate-msg').textContent='Join our channels to continue';$('channels').hidden=false}
+function gate(){$('gate').style.display='flex';$('gate-msg').textContent='Join our channels';$('channels').hidden=false}
 function set(d){S=d;offset=d.serverTime-Date.now();render()}
 
 const dailyLeft=()=>((S&&S.daily&&+S.daily.lastClaim)||0)+DAY-(Date.now()+offset);
@@ -232,8 +245,6 @@ const fail=r=>{if(!r.ok)toast(r.error||'Something went wrong');return !r.ok};
 
 $('daily').onclick=()=>run(async()=>{if(fail(await api('/api/daily/claim')))return;toast('Daily bonus claimed!')});
 
-// optional ad before a task claim
-const rewarded=async()=>{if(!adsgram)return;try{await adsgram.show()}catch(e){}};
 let adIdx=-1,uCount=6;
 const adCard=(title,reward,hint,btn)=>'<div class="ad"><div class="art">🎬<img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="" onerror="this.remove()"></div><div class="info"><b>'+title+'</b><em>+'+reward+' BabyDoge</em><small>'+hint+'</small></div>'+btn+'</div>';
 const btn=(i,cls,text,off)=>'<button class="'+cls+'" data-i="'+i+'"'+(off?' disabled':'')+'>'+text+'</button>';
@@ -276,7 +287,6 @@ $('tasks').onclick=e=>{
  const link=TASKS.find(t=>t[0]===id)[2], yt=id[0]==='y', ready=S.proof&&S.proof.task===id;
  if(!ready&&!opened[id]){open_(link);opened[id]=true;return render()}
  run(async()=>{
-  if(!yt||ready)await rewarded();
   const r=await api(ready?'/api/yt/claim':yt?'/api/yt/submit':'/api/task',{taskId:id});
   if(fail(r))return;
   opened[id]=false;toast(yt&&!ready?'Submitted. Now tap Claim.':'Reward claimed!');
@@ -295,7 +305,7 @@ $('wd').onclick=()=>run(async()=>{
 $('uid').textContent=user?'ID '+user.id:'';
 $('link').value='https://t.me/'+BOT+'?start='+(user?user.id:'');
 $('share').onclick=()=>open_('https://t.me/share/url?url='+encodeURIComponent($('link').value));
-$('channels').onclick=e=>{if(e.target.dataset.link)open_(e.target.dataset.link)};
+$('channels').onclick=e=>{const b=e.target.closest('[data-link]');if(b)open_(b.dataset.link)};
 $('verify').onclick=async()=>{const r=await api('/api/verify');if(!fail(r)&&S.isVerified)$('gate').style.display='none'};
 
 function go(id){
