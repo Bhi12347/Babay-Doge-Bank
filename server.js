@@ -266,6 +266,15 @@ const SCHEMA = [
     reason TEXT NOT NULL DEFAULT ''
 )`,
 `CREATE INDEX IF NOT EXISTS security_logs_at ON security_logs(at)`,
+`CREATE TABLE IF NOT EXISTS device_bindings (
+    device_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    hw TEXT NOT NULL DEFAULT '',
+    ip TEXT NOT NULL DEFAULT '',
+    created_at BIGINT NOT NULL
+)`,
+`CREATE INDEX IF NOT EXISTS device_bindings_user ON device_bindings(user_id)`,
+`CREATE INDEX IF NOT EXISTS device_bindings_hw ON device_bindings(hw, ip)`,
 `CREATE TABLE IF NOT EXISTS contest_state (
     key TEXT PRIMARY KEY,
     contest_id TEXT NOT NULL,
@@ -525,6 +534,37 @@ function validateInitData(initData) {
     try { return JSON.parse(p.get('user')); } catch (e) { return null; }
 }
 
+// ---------- ONE DEVICE = ONE ACCOUNT (SECURITY_ON se alag, hamesha chalta hai) ----------
+// DEVICE_STRICT_HW=false (env) = sirf device ID check, hardware + IP check band
+const DEVICE_STRICT_HW = String(process.env.DEVICE_STRICT_HW || 'true') !== 'false';
+const DEVICE_BLOCK_MSG = 'This device is already used by another account. Only one account per device is allowed.';
+
+// { ok, isNew, owner }
+async function checkDevice(userId, req) {
+    const id = String(req.headers['x-device-id'] || '');
+    if (!/^[\w-]{10,64}$/.test(id)) return { ok: false, owner: '' };
+    const rawHw = String((req.body && req.body.hw) || '');
+    const hw = /^[a-f0-9]{64}$/.test(rawHw) ? rawHw : '';
+    const ip = normIpFn(req.ip);
+    return withLock('dev', async () => {
+        const known = (await q('SELECT user_id FROM device_bindings WHERE device_id=$1', [id])).rows[0];
+        if (known) return { ok: known.user_id === userId, isNew: false, owner: known.user_id };
+
+        // Naya device ID + naya account: storage clear karne wale ko hardware + IP se pakro
+        if (DEVICE_STRICT_HW && hw) {
+            const mine = await q('SELECT 1 FROM device_bindings WHERE user_id=$1 LIMIT 1', [userId]);
+            if (!mine.rows[0]) {
+                const twin = (await q('SELECT user_id FROM device_bindings WHERE hw=$1 AND ip=$2 AND user_id<>$3 LIMIT 1', [hw, ip, userId])).rows[0];
+                if (twin) return { ok: false, owner: twin.user_id };
+            }
+        }
+        await q('INSERT INTO device_bindings (device_id, user_id, hw, ip, created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (device_id) DO NOTHING',
+            [id, userId, hw, ip, Date.now()]);
+        const row = (await q('SELECT user_id FROM device_bindings WHERE device_id=$1', [id])).rows[0];
+        return { ok: row.user_id === userId, isNew: true, owner: row.user_id };
+    });
+}
+
 async function auth(req, res, next) {
     try {
         if (!dbReady) return res.status(503).json({ ok: false, error: 'Server is starting, please try again in a minute' });
@@ -554,6 +594,14 @@ async function auth(req, res, next) {
             await secRecord(id, uaSig.type, uaSig.weight, { ip: normIpFn(req.ip), reason: uaSig.reason });
             return res.status(403).json({ ok: false, code: 'SECURITY_BLOCKED', error: 'Request blocked (automation detected).' });
         }
+        const dv = await checkDevice(id, req);
+        if (!dv.ok) {
+            if (rl('devlog:' + id, 1, 60000)) {
+                await secLog(id, 'MULTI_ACCOUNT', { action: 'BLOCKED', ip: normIpFn(req.ip), reason: 'device owned by ' + (dv.owner || 'unknown (no device id)') });
+            }
+            return res.status(403).json({ ok: false, code: 'DEVICE_BLOCKED', error: DEVICE_BLOCK_MSG });
+        }
+        if (dv.isNew && user.isVerified) await creditReferral(id).catch(e => console.log('device referral error:', e.message));
         req.user = user;
         next();
     } catch (e) {
@@ -628,6 +676,9 @@ const statsLine = s =>
 async function creditReferral(refereeId) {
     const u = await getUser(refereeId);
     if (!u || !u.isVerified || !u.referredBy || u.referredBy === u.id) return false;
+    // Referral sirf tab jab friend ne app khol kar device check pass kiya ho
+    const dev = await q('SELECT 1 FROM device_bindings WHERE user_id=$1 LIMIT 1', [u.id]);
+    if (!dev.rows[0]) return false;
     const refId = u.referredBy;
     const res = await tx(async c => {
         const ins = await c.query(
@@ -1504,7 +1555,8 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 <button class="b r" data-act="bal" data-do="cut" data-uid="${esc(found.id)}">- Cut</button>
 <button class="b r" data-act="ban" data-do="ban" data-uid="${esc(found.id)}">Ban</button>
 <button class="b g" data-act="ban" data-do="unban" data-uid="${esc(found.id)}">Unban</button>
-<button class="b g" data-act="cref" data-uid="${esc(found.id)}">Credit Referral</button></div>
+<button class="b g" data-act="cref" data-uid="${esc(found.id)}">Credit Referral</button>
+<button class="b" data-act="devreset" data-uid="${esc(found.id)}">Reset Device</button></div>
 <div class="row"><input id="smsg" placeholder="Message to this user"><button class="b" data-act="msg" data-uid="${esc(found.id)}">Send</button></div></div>`;
     } else if (qs) userBox = '<p style="color:#ef4444">User not found!</p>';
 
@@ -1540,6 +1592,7 @@ else if(a==='bal'){const amount=document.getElementById('amt').value;if(!amount)
 else if(a==='ban')d=await post('/admin/ban',{userId:b.dataset.uid,action:b.dataset.do});
 else if(a==='cref')d=await post('/admin/creditref',{userId:b.dataset.uid});
 else if(a==='msg'){const message=document.getElementById('smsg').value;if(!message)return;d=await post('/admin/msg',{userId:b.dataset.uid,message})}
+else if(a==='devreset'){if(!confirm('Is user ka device lock hatana hai?'))return;d=await post('/admin/device/reset',{userId:b.dataset.uid})}
 else if(a==='rep'){if(!confirm('Repair all missed referrals?'))return;d=await post('/admin/repairrefs',{})}
 else if(a==='bc'){const message=document.getElementById('bc').value;const image=document.getElementById('bcimg').value.trim();if(!message&&!image)return;if(!confirm('Send to all users?'))return;d=await post('/admin/broadcast',{message,image})}
 if(a!=='msg'&&a!=='bc')location.reload()});
@@ -1585,6 +1638,13 @@ app.post('/admin/ban', checkAdmin, wrap(async (req, res) => {
     if (!r.rows[0]) return res.json({ ok: false, message: 'User not found' });
     sendMsg(String(req.body.userId), ban ? '🚫 <b>Account Banned</b> by admin.' : '✅ <b>Account Unbanned</b> by admin.');
     res.json({ ok: true, message: ban ? 'User banned' : 'User unbanned' });
+}));
+
+app.post('/admin/device/reset', checkAdmin, wrap(async (req, res) => {
+    const userId = String(req.body.userId || '');
+    const r = await q('DELETE FROM device_bindings WHERE user_id=$1', [userId]);
+    await secLog(userId, 'ADMIN_DEVICE_RESET', { action: 'ADMIN_DEVICE_RESET', reason: 'by ' + String(ADMIN_USERNAME) });
+    res.json({ ok: true, message: `Device reset. ${r.rowCount} device(s) removed.` });
 }));
 
 app.post('/admin/creditref', checkAdmin, wrap(async (req, res) => {
