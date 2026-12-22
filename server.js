@@ -148,7 +148,8 @@ const TG_TASKS = {
     tg3: { id: '@freeappsairdrops', name: 'Telegram Channel 3', url: 'https://t.me/freeappsairdrops' }
 };
 const YT_TASKS = ['yt1', 'yt2'];
-const PAYMENT_CHANNEL = '@cryptotech16';
+// Payment proof is channel me automatic post hota hai (bot ko is channel ka ADMIN banao, "Post messages" permission ke sath)
+const PAYMENT_CHANNEL = '@paymentchanneluta';
 
 const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
     ? process.env.WELCOME_IMG
@@ -672,6 +673,17 @@ const statsLine = s =>
     `🎬 Ads Watched: <b>${s.ads || 0}</b>\n` +
     `📤 Total Withdrawn: <b>${fmtD(s.totalWithdrawn)} ${COIN}</b> (${s.paidCount} paid)`;
 
+// ---------- REFERRAL NOTIFICATION (referrer ko message) ----------
+function referralNotifyText() {
+    return `🔔 <b>REFERRAL BONUS RECEIVED!</b>\n\n` +
+        `🎊 <b>Congratulations!</b> Your invitation was successful.\n\n` +
+        `👤 <b>1 New Referral Confirmed</b>\n` +
+        `💎 <b>+${fmtD(REF_BONUS)} ${COIN}</b> credited to your wallet!\n\n` +
+        `🔥 Keep inviting friends, earn more rewards, and compete for the top spot on the weekly leaderboard.\n\n` +
+        `🚀 <b>Your next reward is just one invite away!</b>\n\n` +
+        CHANNEL_PAYOUTS.url;
+}
+
 // ---------- REFERRAL CREDIT (atomic: ek referee = ek referral, PK se) ----------
 async function creditReferral(refereeId) {
     const u = await getUser(refereeId);
@@ -693,10 +705,8 @@ async function creditReferral(refereeId) {
     });
     if (res) {
         console.log(`✅ Referral credited: ${u.id} -> ${refId}`);
-        sendMsg(refId,
-            `🎉 <b>New Referral Verified!</b>\n\n👥 A new user joined through your link.\n\n` +
-            `💰 <b>+${fmtD(REF_BONUS)} ${COIN}</b> added to your balance!\n\n🚀 Invite more friends and climb the weekly contest!`
-        ).then(r => { if (!r.ok) console.log('Referral notify failed:', r.description || ''); });
+        tg('sendMessage', { chat_id: refId, text: referralNotifyText(), parse_mode: 'HTML', disable_web_page_preview: true })
+            .then(r => { if (!r.ok) console.log('Referral notify failed:', r.description || ''); });
     }
     return res;
 }
@@ -1064,7 +1074,7 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
     notifyAdminRequest(reqId, u, amt, address).catch(e => console.log('notifyAdminRequest error:', e.message));
 }));
 
-// ---------- PAYMENT PROOF ----------
+// ---------- PAYMENT PROOF (approve hote hi Payment Channel me automatic post) ----------
 const PROOF_IMG = process.env.PAYMENT_PROOF_IMG || '';
 const maskUserId = id => { id = String(id); return id.length > 5 ? id.slice(0, 2) + '•••••' + id.slice(-3) : id; };
 const PROOF_BUTTONS = { inline_keyboard: [
@@ -1072,17 +1082,22 @@ const PROOF_BUTTONS = { inline_keyboard: [
     [{ text: '💸 Payment Channel', url: CHANNEL_PAYOUTS.url }]
 ] };
 function paymentProofText({ uname, userId, amount, address, txHash }) {
-    return `💎 <b>New Withdrawal Paid</b> 💰\n\n━━━━━━━━━━━━━━━━━━━━\n\n` +
+    return `💎 <b>New Withdrawal Paid</b> 💰\n\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n\n` +
         `🎉 <b>Withdrawal Successfully Processed!</b>\n\n` +
-        `Congratulations <b>${esc(uname)}</b>! Your withdrawal has been processed.\n\n` +
+        `Congratulations <b>${esc(uname)}</b>! Your withdrawal has been successfully processed.\n\n` +
         `📊 <b>TRANSACTION DETAILS</b>\n\n` +
         `👤 User ID: <b>${esc(maskUserId(userId))}</b>\n` +
         `💰 Currency: <b>$${COIN}</b>\n` +
         `💵 Amount: <b>${fmtD(amount)} $${COIN}</b>\n` +
-        `✅ Status: <b>Completed</b>\n\n━━━━━━━━━━━━━━━━━━━━\n\n` +
-        `🏦 <b>WALLET</b>\nReceiver: <code>${esc(address)}</code>\n` +
+        `✅ Status: <b>Completed</b>\n\n` +
+        `━━━━━━━━━━━━━━━━━━━━\n\n` +
+        `🏦 <b>WALLET INFORMATION</b>\n\n` +
+        `Receiver: <code>${esc(address)}</code>\n` +
         (txHash ? `🧾 Tx: <a href="https://bscscan.com/tx/${esc(txHash)}">View on BscScan</a>\n` : '') +
-        `\n🚀 <b>Keep completing tasks &amp; growing your rewards!</b>`;
+        `\n━━━━━━━━━━━━━━━━━━━━\n\n` +
+        `🚀 <b>Keep Completing Tasks &amp; Growing Your Rewards!</b>\n\n` +
+        `💎 <b>EARN MORE • WITHDRAW MORE</b>`;
 }
 async function sendPaymentProof(data) {
     const text = paymentProofText(data);
@@ -1119,8 +1134,12 @@ async function resolveWithdraw(reqId, approve, txHash) {
         const uname = (await getUser(r.user_id) || {}).username || 'User';
         sendMsg(r.user_id, `✅ Your withdrawal of <b>${fmtD(r.amount)} ${COIN}</b> has been paid!` +
             (txHash ? `\n🔗 <a href="https://bscscan.com/tx/${esc(txHash)}">View transaction</a>` : ''));
+        // Payment proof: approve hote hi Payment Channel me automatic post
         sendPaymentProof({ uname, userId: r.user_id, amount: r.amount, address: r.address, txHash })
-            .then(x => { if (!x.ok) console.log('Payment channel post failed:', x.description || ''); });
+            .then(x => {
+                if (x.ok) console.log('✅ Payment proof posted to', PAYMENT_CHANNEL, 'for', r.req_id);
+                else console.log('❌ Payment channel post failed:', x.description || '', '(bot ko', PAYMENT_CHANNEL, 'me ADMIN banao + "Post messages" permission do)');
+            });
     } else {
         sendMsg(r.user_id, `❌ Your withdrawal of <b>${fmtD(r.amount)} ${COIN}</b> was declined and the amount was refunded.`);
     }
