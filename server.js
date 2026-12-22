@@ -1768,14 +1768,12 @@ const httpServer = app.listen(PORT, async () => {
 httpServer.keepAliveTimeout = 65 * 1000;
 httpServer.headersTimeout = 66 * 1000;
 async function sendWelcome(chatId, reply_markup) {
-    const text = '👋 <b>Welcome to BabyDoge Bank!</b> 🏦🐶\n\n' +
-        'Earn BabyDoge easily:\n' +
-        `🎬 Watch Ads: <b>${fmtD(AD_REWARD)}</b> per ad\n` +
-        `🎁 Daily Bonus: <b>${fmtD(DAILY_BONUS)}</b>\n` +
-        `✅ Each Task: <b>${fmtD(TASK_REWARD)}</b>\n` +
-        `👥 Each Referral: <b>${fmtD(REF_BONUS)}</b>\n\n` +
-        `💸 Minimum withdrawal: <b>${fmtD(MIN_WITHDRAW)} ${COIN}</b> (BEP-20)\n\n` +
-        '📢 Join our two channels below, then tap <b>Open App</b>.';
+    const text = '🐶 <b>Welcome to BabyDoge Bank</b> 🐶🏦\n\n' +
+        '🪙 Tap &amp; Earn BabyDoge\n' +
+        '📺 Unlimited Ads &amp; Rewards\n' +
+        '🎯 Complete Daily Tasks\n' +
+        '👥 Invite Friends &amp; Earn More\n\n' +
+        '🚀 Watch. Earn. Cash out 💲!';
     if (WELCOME_IMG) {
         const r = await tg('sendPhoto', { chat_id: chatId, photo: WELCOME_IMG, caption: text, parse_mode: 'HTML', reply_markup });
         if (r.ok) return r;
