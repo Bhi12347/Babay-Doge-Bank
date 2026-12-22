@@ -3,9 +3,9 @@
   "version": "4.0.0",
   "private": true,
   "description": "BabyDoge Bank - Telegram mini app (PostgreSQL)",
-  "main": "bank-server-pg.js",
+  "main": "server.js",
   "scripts": {
-    "start": "node bank-server-pg.js"
+    "start": "node server.js"
   },
   "license": "ISC",
   "dependencies": {
