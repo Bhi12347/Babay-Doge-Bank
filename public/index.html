@@ -136,7 +136,7 @@ header span{font-size:19px}
 <section id="team">
  <button class="gold wide" data-go="ads" style="margin:0 0 18px">🎬 Watch ads</button>
  <div class="card"><h2>👥 Invite friends</h2><p>You get <b id="refrw">7,000,000</b> BabyDoge for each verified friend.</p>
-  <input id="link" readonly><button class="wide" id="share">Share my link</button></div>
+  <input id="link" type="hidden"><button class="gold wide" id="copy">📋 Copy my link</button><button class="wide" id="share">Share my link</button></div>
  <div class="card"><h2>🏆 Weekly refer contest</h2><p>Invite the most verified friends this week to reach the top 10.</p><div id="contest"></div></div>
  <div class="card"><h2>My team</h2><div id="refs"></div></div>
 </section>
@@ -183,9 +183,46 @@ if(!(tg&&tg.initData)){
 }
 tg.ready();tg.expand();
 let S=null, offset=0, busy=false, adToken=null, opened={};
-let dev;try{dev=localStorage.getItem('ax_did')}catch(e){}
-dev=dev||Date.now()+'-'+Math.random().toString(16).slice(2);
-try{localStorage.setItem('ax_did',dev)}catch(e){}
+// Device identity: the same ID is kept in three places so clearing one does not reset it
+let dev='', hw='', blocked=false;
+const validId=v=>/^[\w-]{10,64}$/.test(v||'');
+const store=(method,...args)=>new Promise(done=>{
+ const t=setTimeout(()=>done(null),1500);
+ try{
+  if(!tg.isVersionAtLeast('9.0'))throw 0;
+  tg.DeviceStorage[method](...args,(err,val)=>{clearTimeout(t);done(err?null:val)});
+ }catch(e){clearTimeout(t);done(null)}
+});
+async function sha(text){
+ try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}
+}
+function hardware(){
+ const p=[navigator.platform,navigator.hardwareConcurrency,navigator.deviceMemory,navigator.maxTouchPoints,
+  Math.min(screen.width,screen.height),Math.max(screen.width,screen.height),screen.colorDepth,devicePixelRatio,
+  Intl.DateTimeFormat().resolvedOptions().timeZone];
+ try{const c=document.createElement('canvas'),x=c.getContext('2d');x.font='18px Arial';x.fillStyle='#f60';x.fillRect(10,2,80,20);x.fillStyle='#069';x.fillText('BabyDoge-🐶-device',2,18);p.push(c.toDataURL())}catch(e){}
+ try{const g=document.createElement('canvas').getContext('webgl'),i=g.getExtension('WEBGL_debug_renderer_info');p.push(g.getParameter(i.UNMASKED_VENDOR_WEBGL),g.getParameter(i.UNMASKED_RENDERER_WEBGL),g.getParameter(g.MAX_TEXTURE_SIZE))}catch(e){}
+ return p.join('|');
+}
+async function identify(){
+ let local='',cookie='';
+ try{local=localStorage.getItem('ax_did')}catch(e){}
+ try{cookie=(document.cookie.match(/(?:^|; )ax_did=([^;]+)/)||[])[1]}catch(e){}
+ const saved=await store('getItem','ax_did');
+ dev=[saved,local,cookie].find(validId)||Date.now()+'-'+Math.random().toString(16).slice(2);
+ try{localStorage.setItem('ax_did',dev)}catch(e){}
+ try{document.cookie='ax_did='+dev+';max-age=63072000;path=/;SameSite=Lax;Secure'}catch(e){}
+ await store('setItem','ax_did',dev);
+ hw=await sha(hardware());
+}
+function block(msg){
+ blocked=true;
+ $('channels').hidden=true;$('gate').style.display='flex';
+ $('gate-msg').textContent='🚫 Multiple accounts detected';
+ let p=$('block-msg');
+ if(!p){p=document.createElement('p');p.id='block-msg';$('gate').append(p)}
+ p.textContent=msg||'This device is already used by another account. Only one account per device is allowed.';
+}
 
 // Adsgram
 let adsgram=null;
@@ -195,9 +232,11 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 function open_(u){if(tg&&u.startsWith('https://t.me/'))tg.openTelegramLink(u);else if(tg)tg.openLink(u);else open(u)}
 
 async function api(path,body){
+ if(blocked)return{ok:false,error:'Blocked'};
  try{
-  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json','x-init-data':tg.initData,'x-device-id':dev,'x-device-fp':dev,'x-device-fp2':dev,'x-ts':String(Date.now()),'x-nonce':Date.now()+'-'+Math.random().toString(16).slice(2)},body:JSON.stringify(body||{}),signal:AbortSignal.timeout(60000)});
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json','x-init-data':tg.initData,'x-device-id':dev,'x-device-fp':dev,'x-device-fp2':dev,'x-ts':String(Date.now()),'x-nonce':Date.now()+'-'+Math.random().toString(16).slice(2)},body:JSON.stringify({...body,hw}),signal:AbortSignal.timeout(60000)});
   const d=await r.json();
+  if(d.code==='DEVICE_BLOCKED'){if(!blocked)block(d.error);return d}
   if(d.data)set(d.data);
   if(!r.ok&&!d.error)d.error='Server error ('+r.status+')';
   if(r.status===401)d.error='Session expired. Close the app and open it again from the bot.';
@@ -205,7 +244,7 @@ async function api(path,body){
   return d;
  }catch(e){return{ok:false,error:'Server did not respond. Try again in a minute.'}}
 }
-function gate(){$('gate').style.display='flex';$('gate-msg').textContent='Join our channels';$('channels').hidden=false}
+function gate(){if(blocked)return;$('gate').style.display='flex';$('gate-msg').textContent='Join our channels';$('channels').hidden=false}
 function set(d){S=d;offset=d.serverTime-Date.now();render()}
 
 const dailyLeft=()=>((S&&S.daily&&+S.daily.lastClaim)||0)+DAY-(Date.now()+offset);
@@ -304,9 +343,17 @@ $('wd').onclick=()=>run(async()=>{
 
 $('uid').textContent=user?'ID '+user.id:'';
 $('link').value='https://t.me/'+BOT+'?start='+(user?user.id:'');
+$('copy').onclick=async()=>{
+ const v=$('link').value;let ok=false;
+ try{await navigator.clipboard.writeText(v);ok=true}catch(e){
+  const a=document.createElement('textarea');a.value=v;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();
+  try{ok=document.execCommand('copy')}catch(x){}a.remove()}
+ if(ok)return toast('Referral link copied ✅');
+ prompt('Copy your link:',v);
+};
 $('share').onclick=()=>open_('https://t.me/share/url?url='+encodeURIComponent($('link').value));
 $('channels').onclick=e=>{const b=e.target.closest('[data-link]');if(b)open_(b.dataset.link)};
-$('verify').onclick=async()=>{const r=await api('/api/verify');if(!fail(r)&&S.isVerified)$('gate').style.display='none'};
+$('verify').onclick=async()=>{const r=await api('/api/verify');if(!blocked&&!fail(r)&&S.isVerified)$('gate').style.display='none'};
 
 function go(id){
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===id));
@@ -325,8 +372,9 @@ addEventListener('pointerdown',e=>{
 ['pointerup','pointercancel'].forEach(v=>addEventListener(v,()=>document.querySelectorAll('.card').forEach(c=>c.style.transform='')));
 setInterval(timer,1000);
 
-(async()=>{await findApi();
+(async()=>{await Promise.all([findApi(),identify()]);
  const r=await api('/api/me');
+ if(blocked)return;
  if(!S){$('gate-msg').textContent=r.error||'Open this app from the Telegram bot';return}
  if(S.isVerified)$('gate').style.display='none';else gate()})();
 </script>
