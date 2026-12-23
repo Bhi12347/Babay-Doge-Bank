@@ -8,9 +8,9 @@
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap">
 <style>
-/* BABYDOGE BANK v2: full-screen fitted red + gold vault UI */
+/* BABYDOGE BANK v3: full-screen red + gold vault UI with Contest tab */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root{--cream:#fff3cf;--gold:#ffd24a;--gold2:#ffe27a}
+:root{--cream:#fff3cf;--gold:#ffd24a;--gold2:#ffe27a;--ok:#6dff9a;--blue:#1d8cf8}
 html,body{min-height:100%}
 body{font-family:'Baloo 2',system-ui,sans-serif;font-weight:600;color:var(--cream);background:#1b0d05;min-height:100dvh;overflow-x:hidden}
 h1,h2,h3,.big,button,.ptitle{font-family:'Lilita One','Baloo 2',system-ui,sans-serif;font-weight:400}
@@ -27,7 +27,6 @@ h2{font-size:19px;line-height:1.15;color:var(--gold2);text-shadow:0 2px 0 #5a1a0
 .lan::before{content:"";position:absolute;left:-4px;right:-4px;top:-8px;height:7px;border-radius:4px;background:#3a1f0a;border:2px solid #b9801a}
 .lan.l{left:4px}.lan.r{right:4px}
 
-/* main fills the whole screen; sections stretch to fill height */
 main{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100dvh;padding:10px 14px 118px;display:flex;flex-direction:column;perspective:900px}
 section{display:none;flex:1;flex-direction:column}
 section.on{display:flex;animation:in .3s}
@@ -74,7 +73,7 @@ section.on{display:flex;animation:in .3s}
 .card{padding:14px;margin-bottom:14px}
 .tbox{padding:4px 14px;margin-bottom:14px}
 
-/* home layout: cards share the free height so the dashboard fills the screen */
+/* home layout */
 #home .banner{flex:none}
 #home .hero{flex:1.5;display:flex;align-items:center;gap:12px;padding:14px}
 #home .rowc{flex:1}
@@ -115,25 +114,25 @@ button:disabled{filter:grayscale(.85) brightness(.8);opacity:.75;cursor:default}
 .ripple{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fffc;animation:rip .5s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(14);opacity:0}}
 
-/* bottom bar: garland + gold stitched buttons */
-nav{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96%,470px);z-index:9;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:16px 8px 8px;border:3px solid transparent;border-radius:22px;
+/* bottom bar: garland + six gold stitched buttons */
+nav{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96%,470px);z-index:9;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:16px 6px 7px;border:3px solid transparent;border-radius:22px;
  background:linear-gradient(#5a2210,#2a0d05) padding-box,linear-gradient(135deg,#fff1a8,#d9971a,#8a5200,#ffe27a,#c98a10) border-box;
  box-shadow:0 5px 0 #1a0603,0 14px 24px #000c,inset 0 0 0 2px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,226,122,.3)}
 nav::before{content:"";position:absolute;left:8px;right:8px;top:-13px;height:22px;border-radius:12px;border:2px solid #0a2a12;box-shadow:0 3px 0 #0a2a12;background:
  radial-gradient(circle at 11px 10px,#ff4040 0 3.5px,#ffb0b0 3.6px 4.2px,transparent 4.8px) 0 0/44px 22px repeat-x,
  radial-gradient(circle at 33px 13px,#ffd24a 0 3px,#fff6b8 3px 3.6px,transparent 4.4px) 0 0/44px 22px repeat-x,
  repeating-linear-gradient(115deg,#1d6b30 0 7px,#37a64d 7px 12px,#0f4a20 12px 19px)}
-nav button{overflow:visible;display:flex;flex-direction:column;align-items:center;gap:0;padding:7px 0 5px;font-size:13px;color:#fff3cf;border-radius:15px;
+nav button{overflow:visible;display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 0 4px;font-size:12px;color:#fff3cf;border-radius:15px;
  background:linear-gradient(#e03244,#9a1121 55%,#5a0812) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;box-shadow:0 3px 0 #2d0407,inset 0 2px 0 rgba(255,255,255,.3);text-shadow:0 2px 0 #3a0508}
 nav button::before{content:"";position:absolute;inset:2px;border-radius:12px;border:1px dashed rgba(255,226,122,.55);pointer-events:none}
 nav button::after,.plus::after{display:none}
 nav button .ripple{display:none}
-nav svg{display:block;width:30px;height:27px;stroke:#ffd34d;fill:rgba(255,211,77,.22);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 #3a0508)}
+nav svg{display:block;width:28px;height:25px;stroke:#ffd34d;fill:rgba(255,211,77,.22);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 0 #3a0508)}
 nav button.on{transform:translateY(-4px);color:#fff;background:linear-gradient(#fff1a8,#ffcf3d 45%,#e8a014) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;box-shadow:0 5px 0 #8a5200,0 0 20px rgba(255,200,60,.75),inset 0 2px 0 #fffb;text-shadow:0 2px 0 #7a3200,0 0 5px #7a3200}
 nav button.on::before{border-color:rgba(122,50,0,.55)}
 nav button.on svg{stroke:#8e0f1d;fill:#c4172a;filter:none}
 nav button.pressed:not(:disabled){transform:translateY(0) scale(.94);box-shadow:0 1px 0 #2d0407}
-.dot{position:absolute;top:-6px;right:-3px;width:15px;height:15px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ff9a9a,#e01b2b 60%,#8a0612);box-shadow:0 2px 4px #000a;display:none}
+.dot{position:absolute;top:-6px;right:-3px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#ff9a9a,#e01b2b 60%,#8a0612);box-shadow:0 2px 4px #000a;display:none}
 .dot.on{display:block}
 
 /* lists, inputs */
@@ -175,10 +174,46 @@ input::placeholder{color:#b88a55}
 .task button{flex:none;min-width:82px;padding:8px 5px;font-size:16px;background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 5px 0 #8a5200,inset 0 2px 0 #fffb}
 .task button:disabled{filter:none;opacity:1;background:linear-gradient(#a9937a,#7a6650) padding-box,linear-gradient(#c9b48a,#8a7048) border-box;color:#3a2a18;text-shadow:none;box-shadow:0 4px 0 #3a2a18}
 
+/* ===== CONTEST ===== */
+.pool{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:10px 0 14px;border:2px solid #e0a21c;border-radius:16px;background:linear-gradient(#3d0a14,#1d0408);box-shadow:inset 0 0 14px #000c}
+.pool small{display:block;font-size:11px;letter-spacing:1px;color:#e9c98a;text-transform:uppercase}
+.pool b{font:400 22px 'Lilita One',sans-serif;color:#ffd24a;text-shadow:0 2px 0 #5a1a00}
+.pool i{font-style:normal;font-size:28px}
+.mine{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.mine div{padding:10px;border-radius:14px;background:rgba(0,0,0,.35);border:1.5px solid rgba(255,210,74,.45);text-align:center}
+.mine small{display:block;font-size:11px;color:#e9c98a;letter-spacing:.5px;text-transform:uppercase}
+.mine b{display:block;font:400 20px 'Lilita One',sans-serif;color:#fff3cf;margin-top:2px}
+.lb{display:grid;gap:7px}
+.lbh,.lbr{display:grid;grid-template-columns:50px 1fr 62px 74px;align-items:center;gap:6px;padding:8px 10px;border-radius:13px;font-size:13px}
+.lbh{font-size:11px;letter-spacing:1px;color:#e9c98a;text-transform:uppercase;padding:2px 10px}
+.lbr{background:rgba(0,0,0,.3);border:1.5px solid rgba(255,210,74,.25)}
+.lbr.t1{background:linear-gradient(90deg,#ffe27a,#c98a10);color:#3a1600;border-color:#fff1a8}
+.lbr.t2{background:linear-gradient(90deg,#e6e9ef,#8d9299);color:#1f1f28;border-color:#fff}
+.lbr.t3{background:linear-gradient(90deg,#e9a46a,#9a4a12);color:#2a0d00;border-color:#ffd1a0}
+.lbr.t1 b,.lbr.t2 b,.lbr.t3 b{color:inherit}
+.rk{font:400 17px 'Lilita One',sans-serif;text-align:center;color:#ffe27a}
+.lbr.t1 .rk,.lbr.t2 .rk,.lbr.t3 .rk{color:inherit}
+.uid{display:flex;align-items:center;gap:5px;min-width:0;font:400 14px 'Lilita One',sans-serif;color:#fff3cf;white-space:nowrap}
+.lbr.t1 .uid,.lbr.t2 .uid,.lbr.t3 .uid{color:inherit}
+.uid small{display:block;font:600 11px 'Baloo 2',sans-serif;color:#d9b070;margin-top:1px}
+.lbr.t1 .uid small,.lbr.t2 .uid small,.lbr.t3 .uid small{color:inherit;opacity:.75}
+.vchk{flex:none;width:16px;height:16px;border-radius:50%;background:var(--blue);display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.vchk svg{width:10px;height:10px;stroke:#fff;stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pts{text-align:center;font:400 15px 'Lilita One',sans-serif;color:#fff3cf}
+.rw{text-align:right;font:400 14px 'Lilita One',sans-serif;color:#6dff9a}
+.lbr.t1 .rw,.lbr.t2 .rw,.lbr.t3 .rw{color:#0b6b2a}
+.pdist{display:grid;gap:7px;margin-top:6px}
+.pd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;border:2px solid #2a0d06;background:linear-gradient(#fff3cf,#f2dca8);color:#2a0d06;font:400 15px 'Lilita One',sans-serif;box-shadow:0 3px 0 #5a3000}
+.pd.p1{background:linear-gradient(#fff1a8,#ffcf3d);}
+.pd.p2{background:linear-gradient(#f2f4f7,#b9bfc8)}
+.pd.p3{background:linear-gradient(#f4c59a,#d9894a)}
+.pd em{font-style:normal;color:#0b6b2a;font-size:14px;white-space:nowrap}
+.cnote{margin-top:10px;font-size:12px;line-height:1.4;color:#ffe0a0;text-align:center}
+
 /* toast */
 #toast{position:fixed;top:12px;left:5%;right:5%;z-index:80;display:none;padding:12px;border-radius:16px;text-align:center;font:400 18px 'Lilita One',sans-serif;color:#4a1f00;background:linear-gradient(#fff1a8,#ffcf3d 60%,#e09a12);border:3px solid #8a5200;box-shadow:0 6px 0 #5a3000,0 14px 22px #000a}
 
-/* gate (join channels) */
+/* gate */
 #gate{position:fixed;inset:0;z-index:30;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:28px 22px 60px;text-align:center;color:var(--cream);
  background:radial-gradient(260px 260px at 50% 18%,rgba(255,190,80,.45),transparent 70%),linear-gradient(#3b2110,#24120a 50%,#150803)}
 #gate>*{flex:none}
@@ -265,7 +300,7 @@ input::placeholder{color:#b88a55}
   <div class="rtx"><h2>🎬 Earn with Ads</h2><p>Unlimited ads. Each one gives <b id="adrw2">200,000</b> BabyDoge.</p></div>
   <button class="coral" id="wadbtn" data-go="ads">Watch Ads<br>+200,000</button></div>
 
- <button class="silver wide" data-go="team"><span>🏆</span>Weekly Refer Contest<i>›</i></button>
+ <button class="silver wide" data-go="contest"><span>🏆</span>Weekly Contest<i>›</i></button>
 </section>
 
 <section id="ads">
@@ -282,11 +317,28 @@ input::placeholder{color:#b88a55}
  <div class="tbox" id="tasks"></div>
 </section>
 
+<section id="contest">
+ <div class="ptitle">Contest</div>
+ <div class="card">
+  <h2>🏆 Babydoge Weekly Contest</h2>
+  <div class="pool"><div><small>Prize pool</small><b>2,000,000,000 BabyDoge</b></div><i>💰</i></div>
+  <div class="mine">
+   <div><small>Your friends this week</small><b id="c-mine">0</b></div>
+   <div><small>Your rank</small><b id="c-rank">-</b></div>
+  </div>
+  <div class="lb" id="c-list"><p>Loading…</p></div>
+  <p class="cnote">🏆 Rewards are paid automatically at the end of the week to the top 10 qualified users. Qualified means active for 7 days.</p>
+ </div>
+ <div class="card">
+  <h2>🎖️ Prize distribution (top 10 qualified)</h2>
+  <div class="pdist" id="c-prizes"></div>
+ </div>
+</section>
+
 <section id="team">
  <div class="ptitle">Team</div>
  <div class="card"><h2>👥 Invite friends</h2><p>You get <b id="refrw">7,000,000</b> BabyDoge for each verified friend.</p>
   <div class="linkrow"><textarea id="link" readonly rows="2" aria-label="Your referral link"></textarea><button class="gold" id="copy">📋 Copy</button></div><button class="wide" id="share">Share my link</button></div>
- <div class="card"><h2>🏆 Weekly refer contest</h2><p>Invite the most verified friends this week to reach the top 10.</p><div id="contest"></div></div>
  <div class="card"><h2>My team</h2><div id="refs"></div></div>
  <button class="coral wide" data-go="ads" style="margin:0 0 14px">🎬 Watch ads</button>
 </section>
@@ -308,6 +360,7 @@ input::placeholder{color:#b88a55}
  <button class="on" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Home<i class="dot" id="dot-home"></i></button>
  <button data-tab="ads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg>Ads<i class="dot" id="dot-ads"></i></button>
  <button data-tab="earn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Tasks<i class="dot" id="dot-earn"></i></button>
+ <button data-tab="contest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4v1a3 3 0 003 3M16 6h4v1a3 3 0 01-3 3M12 13v4M8 20h8M9 17h6"/></svg>Contest<i class="dot" id="dot-contest"></i></button>
  <button data-tab="team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 .5 4 2.5 4 6"/></svg>Team<i class="dot" id="dot-team"></i></button>
  <button data-tab="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 012 2v10H3zM3 7l13-4v4M16 14h2"/></svg>Wallet<i class="dot" id="dot-wallet"></i></button>
 </nav>
@@ -342,6 +395,9 @@ const TASKS=[
  ['tg3','Join Telegram channel 3','https://t.me/freeappsairdrops'],
  ['yt1','YouTube 1','https://youtube.com/@cryptotech2.1'],
  ['yt2','YouTube 2','https://youtube.com/@noor-e-eman-j4x']];
+// Contest prize table (top 10 qualified). Server prizes array overrides it if sent.
+const PRIZES=[1e9,5e8,2e8,1e8,7e7,5e7,3e7,2e7,15e6,15e6];
+const POOL=2e9;
 const $=id=>document.getElementById(id), fmt=n=>Math.floor(+n||0).toLocaleString('en-US');
 const sh=n=>{n=+n||0;return n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':fmt(n)};
 const dot=(id,on)=>{const e=$('dot-'+id);if(e)e.classList.toggle('on',!!on)};
@@ -491,11 +547,30 @@ const unlimited=()=>run(async()=>{
  adToken=st.token;toast('Ad watched. Tap Claim reward.');
 });
 
+/* ===== Contest: own tab, leaderboard + verified badge + prize distribution ===== */
+const maskId=v=>{const s=String(v).replace(/[^0-9]/g,'');return s.length>6?s.slice(0,3)+'***'+s.slice(-3):s};
+const prizeTxt=n=>n>=1e9?(n/1e9)+'B':n>=1e6?(n/1e6)+'M':fmt(n);
+const CHECK='<span class="vchk" title="Qualified"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></span>';
+const RANK_ICON=['🥇','🥈','🥉'];
 async function loadContest(){
+ $('c-list').innerHTML='<p>Loading…</p>';
  const r=await api('/api/refcontest'),c=r.ok&&r.contest;
- if(!c){$('contest').innerHTML='<p>Contest is not available yet.</p>';return}
- $('contest').innerHTML=row('Your friends this week',fmt(c.mine))+row('Your rank',c.rank?'#'+(+c.rank):'-')+
-  (c.top||[]).map((t,i)=>row('#'+(i+1)+' · ID '+String(t.id).replace(/[^0-9*]/g,''),fmt(t.count)+' friends'+(c.prizes&&c.prizes[i]?' · '+fmt(c.prizes[i]):''))).join('');
+ if(!c){$('c-list').innerHTML='<p>Contest is not available yet.</p>';$('c-prizes').innerHTML='';return}
+ $('c-mine').textContent=fmt(c.mine);
+ $('c-rank').textContent=c.rank?'#'+(+c.rank):'-';
+ const prizes=(c.prizes&&c.prizes.length)?c.prizes:PRIZES;
+ const top=(c.top||[]).slice(0,10);
+ $('c-list').innerHTML='<div class="lbh"><span>Rank</span><span>User ID</span><span style="text-align:center">Refs</span><span style="text-align:right">Reward</span></div>'+
+  (top.length?top.map((t,i)=>{
+   const cls=i<3?' t'+(i+1):'';
+   const days=Math.min(7,+t.days||0);
+   const ok=!!t.qualified;
+   return '<div class="lbr'+cls+'"><span class="rk">'+(i<3?RANK_ICON[i]:'#'+(i+1))+'</span>'+
+    '<span class="uid"><span>'+maskId(t.id)+'</span>'+(ok?CHECK:'')+'<small style="display:block;font:600 11px Baloo 2,sans-serif;opacity:.8">'+days+'/7 days</small></span>'+
+    '<span class="pts">'+fmt(t.count)+'</span>'+
+    '<span class="rw">'+prizeTxt(prizes[i]||0)+'</span></div>'}).join('')
+   :'<p>No ranking yet. Invite friends to appear here.</p>');
+ $('c-prizes').innerHTML=PRIZES.map((p,i)=>'<div class="pd'+(i<3?' p'+(i+1):'')+'"><span>'+(i<3?RANK_ICON[i]+' ':'')+(i+1)+(['st','nd','rd'][i]||'th')+' Place</span><em>'+fmt(prizes[i]||p)+' BabyDoge</em></div>').join('');
 }
 
 $('tasks').onclick=e=>{
@@ -558,7 +633,7 @@ function go(id){
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===id));
  document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===id));
  scrollTo(0,0);
- if(id==='team')loadContest();
+ if(id==='contest')loadContest();
 }
 addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-go]');if(b)go(b.dataset.tab||b.dataset.go)});
 // ripple on buttons + 3D tilt on cards
