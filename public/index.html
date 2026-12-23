@@ -8,7 +8,7 @@
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap">
 <style>
-/* BABYDOGE BANK v4: full-screen red + gold vault UI, Contest tab, full ad system */
+/* BABYDOGE BANK v5: full-screen red + gold vault UI, Contest tab, rewarded ads + popup ads */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--cream:#fff3cf;--gold:#ffd24a;--gold2:#ffe27a;--ok:#6dff9a;--blue:#1d8cf8}
 html,body{min-height:100%}
@@ -154,7 +154,7 @@ input::placeholder{color:#b88a55}
 .wtabs button{font-size:17px;white-space:nowrap;padding:9px 4px;background:linear-gradient(#6b2a18,#3d140a) padding-box,linear-gradient(#b9801a,#6a3b0b) border-box;color:#e9c98a;text-shadow:0 2px 0 #0008;box-shadow:0 4px 0 #1a0603}
 .wtabs button.sel{background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 4px 0 #8a5200,0 0 16px rgba(255,200,60,.6)}
 
-/* ===== ADS ===== */
+/* ads list (original design) */
 .ad{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:14px}
 .art{position:relative;flex:none;width:54px;height:54px;border-radius:13px;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 35% 30%,#3a3a48,#0f0f16);border:2px solid #e0a21c;box-shadow:0 4px 0 #5a3000}
 .art img{position:absolute;right:-8px;bottom:-8px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #e0a21c}
@@ -163,12 +163,6 @@ input::placeholder{color:#b88a55}
 .info em{display:inline-block;font:400 12px 'Lilita One',sans-serif;font-style:normal;background:#6dff9a;color:#07391a;border:2px solid #0b6b2a;border-radius:99px;padding:0 10px;margin:3px 0}
 .info small{display:block;font-size:12px;color:#ffe0a0;text-shadow:0 1px 2px #000a}
 .ad button{flex:none;min-width:84px;padding:9px 8px;font-size:16px}
-.autobox{text-align:center}
-.autobox .gold{margin-top:12px}
-.autobox .gold.on{background:linear-gradient(#ff7a7a,#d3202e 48%,#8f0a16) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;color:#fff;text-shadow:0 2px 0 #4a0309;box-shadow:0 5px 0 #4a0309,0 9px 14px rgba(0,0,0,.6)}
-.meter{height:14px;margin-top:12px;border-radius:99px;background:#1a0803;border:2px solid #b9801a;overflow:hidden;box-shadow:inset 0 2px 6px #000c}
-.meter i{display:block;height:100%;width:0;background:linear-gradient(#8dff80,#2fc83a 45%,#0b8a1d);transition:width .4s}
-.cnote{margin-top:10px;font-size:12px;line-height:1.4;color:#ffe0a0;text-align:center}
 
 /* tasks */
 .task{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:2px dashed rgba(255,210,74,.35)}.task:last-child{border:0}
@@ -212,6 +206,7 @@ input::placeholder{color:#b88a55}
 .pd.p2{background:linear-gradient(#f2f4f7,#b9bfc8)}
 .pd.p3{background:linear-gradient(#f4c59a,#d9894a)}
 .pd em{font-style:normal;color:#0b6b2a;font-size:14px;white-space:nowrap}
+.cnote{margin-top:10px;font-size:12px;line-height:1.4;color:#ffe0a0;text-align:center}
 
 /* toast */
 #toast{position:fixed;top:12px;left:5%;right:5%;z-index:80;display:none;padding:12px;border-radius:16px;text-align:center;font:400 18px 'Lilita One',sans-serif;color:#4a1f00;background:linear-gradient(#fff1a8,#ffcf3d 60%,#e09a12);border:3px solid #8a5200;box-shadow:0 6px 0 #5a3000,0 14px 22px #000a}
@@ -308,15 +303,11 @@ input::placeholder{color:#b88a55}
 
 <section id="ads">
  <div class="ptitle">Ads</div>
- <div class="card autobox">
-  <h2>♾️ Auto ads</h2>
-  <p>Earn <b id="adrw">200,000</b> BabyDoge per ad. Watch each ad fully, reward is added automatically.</p>
-  <div class="row"><span>Ads watched</span><b id="adcount">0</b></div>
-  <div class="meter"><i id="auto-meter"></i></div>
-  <button class="gold wide" id="auto-btn">▶ Start auto ads</button>
-  <p class="cnote" id="auto-note">Tap once to start. Auto mode stops after 30 ads or if an ad is not completed.</p>
+ <div>
+  <div class="card"><h2>♾️ Unlimited ads</h2><p>Claim <b id="adrw">200,000</b> BabyDoge per ad.</p>
+   <div class="row"><span>Ads watched</span><b id="adcount">0</b></div></div>
+  <div id="ulist"></div>
  </div>
- <div id="ulist"></div>
 </section>
 
 <section id="earn">
@@ -391,7 +382,10 @@ input::placeholder{color:#b88a55}
 
 <script>
 const BOT='BabyDogeBankTg_Bot', DAY=864e5, ADSGRAM_BLOCK='67143';
-const AUTO_MAX=30, AUTO_GAP=3000, MIN_AD_MS=15000;
+// Popup (interstitial) ad block ID from your Adsgram dashboard. Create an "Interstitial" block there and paste its ID here.
+const ADSGRAM_INTERSTITIAL_BLOCK='PASTE_INTERSTITIAL_BLOCK_ID';
+// Popup rules: show one popup every INTER_EVERY tab changes, at least INTER_COOLDOWN ms apart
+const INTER_EVERY=3, INTER_COOLDOWN=60000;
 let API='https://usdc-one-2-a7me.onrender.com';
 // If this page is served by the BabyDoge server itself, use that same server
 async function findApi(){
@@ -407,7 +401,6 @@ const PRIZES=[1e9,5e8,2e8,1e8,7e7,5e7,3e7,2e7,15e6,15e6];
 const $=id=>document.getElementById(id), fmt=n=>Math.floor(+n||0).toLocaleString('en-US');
 const sh=n=>{n=+n||0;return n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':fmt(n)};
 const dot=(id,on)=>{const e=$('dot-'+id);if(e)e.classList.toggle('on',!!on)};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tg=window.Telegram&&Telegram.WebApp, user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
 // Only inside the Telegram bot: everywhere else the page stays closed
 if(!(tg&&tg.initData)){
@@ -415,7 +408,7 @@ if(!(tg&&tg.initData)){
  throw new Error('Telegram only');
 }
 tg.ready();tg.expand();
-let S=null, offset=0, busy=false, opened={};
+let S=null, offset=0, busy=false, adToken=null, opened={};
 // Device identity: the same ID is kept in three places so clearing one does not reset it
 let dev='', hw='', blocked=false;
 const validId=v=>/^[\w-]{10,64}$/.test(v||'');
@@ -457,9 +450,12 @@ function block(msg){
  p.textContent=msg||'This device is already used by another account. Only one account per device is allowed.';
 }
 
-// Adsgram rewarded ads
-let adsgram=null;
-try{if(window.Adsgram)adsgram=window.Adsgram.init({blockId:ADSGRAM_BLOCK})}catch(e){}
+// Adsgram: rewarded ads (watch-and-earn) and interstitial popups (no reward)
+let adsgram=null, inter=null;
+try{if(window.Adsgram){
+ adsgram=window.Adsgram.init({blockId:ADSGRAM_BLOCK});
+ if(ADSGRAM_INTERSTITIAL_BLOCK&&!ADSGRAM_INTERSTITIAL_BLOCK.startsWith('PASTE'))inter=window.Adsgram.init({blockId:ADSGRAM_INTERSTITIAL_BLOCK});
+}}catch(e){}
 
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
 function open_(u){if(tg&&u.startsWith('https://t.me/'))tg.openTelegramLink(u);else if(tg)tg.openLink(u);else open(u)}
@@ -515,7 +511,6 @@ function render(){
  dot('ads',true);
  dot('earn',TASKS.some(t=>!(S.tasks&&S.tasks[t[0]])));
  dot('wallet',+S.balance>=q.min);
- renderAuto();
  timer();
 }
 
@@ -524,67 +519,48 @@ const fail=r=>{if(!r.ok)toast(r.error||'Something went wrong');return !r.ok};
 
 $('daily').onclick=()=>run(async()=>{if(fail(await api('/api/daily/claim')))return;toast('Daily bonus claimed!')});
 
-/* ===== ADS: one full ad flow used by both manual and auto mode =====
-   1) server starts an ad session  2) Adsgram shows the ad
-   3) ad must be watched at least MIN_AD_MS without leaving  4) server verifies the token and adds the reward */
-async function watchAd(){
- if(!adsgram){toast('Ad is not ready. Try again shortly.');return false}
- const st=await api('/api/ad/start');if(fail(st))return false;
- const t0=Date.now();let leftEarly=false,done=true;
- const onHide=()=>{if(document.hidden&&Date.now()-t0<MIN_AD_MS)leftEarly=true};
- document.addEventListener('visibilitychange',onHide);
- try{await adsgram.show()}catch(e){done=false}
- document.removeEventListener('visibilitychange',onHide);
- if(!done||leftEarly||Date.now()-t0<MIN_AD_MS){toast('Ad not completed. Watch the full ad to earn.');return false}
- const r=await api('/api/ad/claim',{token:st.token});
- if(fail(r))return false;
- return true;
-}
-
-let adMode=false, autoLeft=0;
-function renderAuto(){
- const b=$('auto-btn'), m=$('auto-meter'), note=$('auto-note');
- if(!b)return;
- b.textContent=adMode?'■ Stop auto ads':'▶ Start auto ads';
- b.classList.toggle('on',adMode);
- b.disabled=!adMode&&busy;
- const done=AUTO_MAX-autoLeft;
- m.style.width=adMode?Math.round(done/AUTO_MAX*100)+'%':'0%';
- if(adMode)note.textContent='Auto running: '+done+' / '+AUTO_MAX+' ads done. Keep the app open.';
- else note.textContent='Tap once to start. Auto mode stops after '+AUTO_MAX+' ads or if an ad is not completed.';
-}
-async function autoLoop(){
- while(adMode&&autoLeft>0){
-  if(busy){await sleep(800);continue}
-  let ok=false;
-  await run(async()=>{ok=await watchAd()});
-  if(!adMode)break;
-  if(!ok){adMode=false;toast('Auto ads stopped. Tap Start to continue.');break}
-  autoLeft--;
-  toast('+'+fmt(S.ads&&S.ads.reward||2e5)+' BabyDoge added');
-  renderAuto();
-  if(autoLeft>0)await sleep(AUTO_GAP);
- }
- adMode=false;renderAuto();
-}
-$('auto-btn').onclick=()=>{
- if(adMode){adMode=false;renderAuto();return}
- if(!S||!S.isVerified){gate();return toast('Join channels and verify first')}
- adMode=true;autoLeft=AUTO_MAX;renderAuto();autoLoop();
-};
-
-let uCount=6;
+/* ===== REWARDED ADS (Watch Ad list): same flow as before ===== */
+let adIdx=-1,uCount=6;
 const adCard=(title,reward,hint,btn)=>'<div class="ad"><div class="art">🎬<img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="" onerror="this.remove()"></div><div class="info"><b>'+title+'</b><em>+'+reward+' BabyDoge</em><small>'+hint+'</small></div>'+btn+'</div>';
+const btn=(i,cls,text,off)=>'<button class="'+cls+'" data-i="'+i+'"'+(off?' disabled':'')+'>'+text+'</button>';
 function uRender(){
  const rw=fmt((S&&S.ads&&S.ads.reward)||2e5), w=S?watched():0;
  $('ulist').innerHTML=Array.from({length:uCount},(_,i)=>{
-  const off=busy||adMode;
-  const text=off?'Locked':'Watch ›';
-  const hint=adMode?'Auto mode is running.':'Watch the full ad to earn the reward.';
-  return adCard('Watch Ad #'+(w+i+1),rw,hint,'<button class="coral" data-i="'+i+'"'+(off?' disabled':'')+'>'+text+'</button>')}).join('');
+  const mine=i===adIdx, off=(busy||adToken)&&!mine;
+  const text=off?'Locked':mine&&adToken?'Claim':mine&&busy?'Wait…':'Open ›';
+  const hint=off?'Finish the current ad first.':mine&&adToken?'Ad watched ✓ Tap Claim.':'Watch the full ad, then claim your reward.';
+  return adCard('Watch Ad #'+(w+i+1),rw,hint,btn(i,mine&&adToken?'gold':'coral',text,off||(mine&&busy)))}).join('');
 }
-$('ulist').onclick=e=>{const b=e.target.closest('button');if(!b||busy||adMode)return;run(async()=>{if(await watchAd())toast('Reward added!')})};
+$('ulist').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;adIdx=+b.dataset.i;unlimited()};
 addEventListener('scroll',()=>{if($('ads').classList.contains('on')&&innerHeight+scrollY>document.documentElement.scrollHeight-600){uCount+=4;uRender()}},{passive:true});
+const unlimited=()=>run(async()=>{
+ uRender();
+ if(adToken){const r=await api('/api/ad/claim',{token:adToken});
+  if(fail(r)){if(/expired|invalid|full ad|too early/i.test(r.error))adToken=null;return}
+  adToken=null;return toast('Reward claimed!')}
+ if(!adsgram)return toast('Ad is not ready. Try again shortly.');
+ const st=await api('/api/ad/start');if(fail(st))return;
+ // Reward only if the ad is completed after at least 15 seconds, without leaving early
+ const t0=Date.now();let leftEarly=false,done=true;
+ const onHide=()=>{if(document.hidden&&Date.now()-t0<15000)leftEarly=true};
+ document.addEventListener('visibilitychange',onHide);
+ try{await adsgram.show()}catch(e){done=false}
+ document.removeEventListener('visibilitychange',onHide);
+ if(!done||leftEarly||Date.now()-t0<15000){adIdx=-1;return toast('Ad not completed. Tap Open and watch the full ad.')}
+ adToken=st.token;toast('Ad watched. Tap Claim reward.');
+});
+
+/* ===== POPUP ADS (interstitial): shown automatically while the user navigates the bot ===== */
+let navCount=0, lastInter=0, interBusy=false;
+async function maybeInterstitial(){
+ if(!inter||interBusy||blocked||!S||!S.isVerified||busy)return;
+ navCount++;
+ if(navCount%INTER_EVERY!==0)return;
+ if(Date.now()-lastInter<INTER_COOLDOWN)return;
+ interBusy=true;
+ try{await inter.show();lastInter=Date.now()}catch(e){}
+ interBusy=false;
+}
 
 /* ===== Contest: own tab, leaderboard + verified badge + prize distribution ===== */
 const maskId=v=>{const s=String(v).replace(/[^0-9]/g,'');return s.length>6?s.slice(0,3)+'***'+s.slice(-3):s};
@@ -672,6 +648,7 @@ function go(id){
  document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===id));
  scrollTo(0,0);
  if(id==='contest')loadContest();
+ maybeInterstitial();
 }
 addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-go]');if(b)go(b.dataset.tab||b.dataset.go)});
 // ripple on buttons + 3D tilt on cards
