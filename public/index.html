@@ -8,7 +8,7 @@
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap">
 <style>
-/* BABYDOGE BANK v5: full-screen red + gold vault UI, Contest tab, rewarded ads + popup ads */
+/* BABYDOGE BANK v7: full-screen red + gold vault UI, Contest tab, rewarded ads + popup ads */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--cream:#fff3cf;--gold:#ffd24a;--gold2:#ffe27a;--ok:#6dff9a;--blue:#1d8cf8}
 html,body{min-height:100%}
@@ -114,14 +114,10 @@ button:disabled{filter:grayscale(.85) brightness(.8);opacity:.75;cursor:default}
 .ripple{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fffc;animation:rip .5s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(14);opacity:0}}
 
-/* bottom bar */
+/* bottom bar (garland strip removed) */
 nav{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96%,470px);z-index:9;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:16px 6px 7px;border:3px solid transparent;border-radius:22px;
  background:linear-gradient(#5a2210,#2a0d05) padding-box,linear-gradient(135deg,#fff1a8,#d9971a,#8a5200,#ffe27a,#c98a10) border-box;
  box-shadow:0 5px 0 #1a0603,0 14px 24px #000c,inset 0 0 0 2px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,226,122,.3)}
-nav::before{content:"";position:absolute;left:8px;right:8px;top:-13px;height:22px;border-radius:12px;border:2px solid #0a2a12;box-shadow:0 3px 0 #0a2a12;background:
- radial-gradient(circle at 11px 10px,#ff4040 0 3.5px,#ffb0b0 3.6px 4.2px,transparent 4.8px) 0 0/44px 22px repeat-x,
- radial-gradient(circle at 33px 13px,#ffd24a 0 3px,#fff6b8 3px 3.6px,transparent 4.4px) 0 0/44px 22px repeat-x,
- repeating-linear-gradient(115deg,#1d6b30 0 7px,#37a64d 7px 12px,#0f4a20 12px 19px)}
 nav button{overflow:visible;display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 0 4px;font-size:12px;color:#fff3cf;border-radius:15px;
  background:linear-gradient(#e03244,#9a1121 55%,#5a0812) padding-box,linear-gradient(#fff1a8,#c98a10,#ffe27a) border-box;box-shadow:0 3px 0 #2d0407,inset 0 2px 0 rgba(255,255,255,.3);text-shadow:0 2px 0 #3a0508}
 nav button::before{content:"";position:absolute;inset:2px;border-radius:12px;border:1px dashed rgba(255,226,122,.55);pointer-events:none}
@@ -154,7 +150,7 @@ input::placeholder{color:#b88a55}
 .wtabs button{font-size:17px;white-space:nowrap;padding:9px 4px;background:linear-gradient(#6b2a18,#3d140a) padding-box,linear-gradient(#b9801a,#6a3b0b) border-box;color:#e9c98a;text-shadow:0 2px 0 #0008;box-shadow:0 4px 0 #1a0603}
 .wtabs button.sel{background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 4px 0 #8a5200,0 0 16px rgba(255,200,60,.6)}
 
-/* ads list (original design) */
+/* ads list */
 .ad{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:14px}
 .art{position:relative;flex:none;width:54px;height:54px;border-radius:13px;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 35% 30%,#3a3a48,#0f0f16);border:2px solid #e0a21c;box-shadow:0 4px 0 #5a3000}
 .art img{position:absolute;right:-8px;bottom:-8px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #e0a21c}
@@ -382,10 +378,10 @@ input::placeholder{color:#b88a55}
 
 <script>
 const BOT='BabyDogeBankTg_Bot', DAY=864e5, ADSGRAM_BLOCK='67143';
-// Popup (interstitial) ad block ID from your Adsgram dashboard. Create an "Interstitial" block there and paste its ID here.
-const ADSGRAM_INTERSTITIAL_BLOCK='PASTE_INTERSTITIAL_BLOCK_ID';
-// Popup rules: show one popup every INTER_EVERY tab changes, at least INTER_COOLDOWN ms apart
-const INTER_EVERY=3, INTER_COOLDOWN=60000;
+// Popup (interstitial) ad block ID
+const ADSGRAM_INTERSTITIAL_BLOCK='int-67321';
+// Popup rules: a popup can show on bot open and on user taps. Gap between two popups is INTER_COOLDOWN, and on taps one popup every INTER_EVERY taps.
+const INTER_EVERY=2, INTER_COOLDOWN=30000, INTER_OPEN_DELAY=1500;
 let API='https://usdc-one-2-a7me.onrender.com';
 // If this page is served by the BabyDoge server itself, use that same server
 async function findApi(){
@@ -401,6 +397,7 @@ const PRIZES=[1e9,5e8,2e8,1e8,7e7,5e7,3e7,2e7,15e6,15e6];
 const $=id=>document.getElementById(id), fmt=n=>Math.floor(+n||0).toLocaleString('en-US');
 const sh=n=>{n=+n||0;return n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':fmt(n)};
 const dot=(id,on)=>{const e=$('dot-'+id);if(e)e.classList.toggle('on',!!on)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const tg=window.Telegram&&Telegram.WebApp, user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
 // Only inside the Telegram bot: everywhere else the page stays closed
 if(!(tg&&tg.initData)){
@@ -519,7 +516,7 @@ const fail=r=>{if(!r.ok)toast(r.error||'Something went wrong');return !r.ok};
 
 $('daily').onclick=()=>run(async()=>{if(fail(await api('/api/daily/claim')))return;toast('Daily bonus claimed!')});
 
-/* ===== REWARDED ADS (Watch Ad list): same flow as before ===== */
+/* ===== REWARDED ADS (Watch Ad list) ===== */
 let adIdx=-1,uCount=6;
 const adCard=(title,reward,hint,btn)=>'<div class="ad"><div class="art">🎬<img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="" onerror="this.remove()"></div><div class="info"><b>'+title+'</b><em>+'+reward+' BabyDoge</em><small>'+hint+'</small></div>'+btn+'</div>';
 const btn=(i,cls,text,off)=>'<button class="'+cls+'" data-i="'+i+'"'+(off?' disabled':'')+'>'+text+'</button>';
@@ -550,17 +547,25 @@ const unlimited=()=>run(async()=>{
  adToken=st.token;toast('Ad watched. Tap Claim reward.');
 });
 
-/* ===== POPUP ADS (interstitial): shown automatically while the user navigates the bot ===== */
-let navCount=0, lastInter=0, interBusy=false;
-async function maybeInterstitial(){
+/* ===== POPUP ADS (interstitial) =====
+   Shows automatically: once when the bot opens (after verification),
+   and on user taps (tabs, buttons, claims). Never during a rewarded ad or while another action is running. */
+let tapCount=0, lastInter=0, interBusy=false, openShown=false;
+async function showPopup(force){
  if(!inter||interBusy||blocked||!S||!S.isVerified||busy)return;
- navCount++;
- if(navCount%INTER_EVERY!==0)return;
+ if(!force){
+  tapCount++;
+  if(tapCount%INTER_EVERY!==0)return;
+ }
  if(Date.now()-lastInter<INTER_COOLDOWN)return;
  interBusy=true;
  try{await inter.show();lastInter=Date.now()}catch(e){}
  interBusy=false;
 }
+// Any tap on a button or menu item counts as a user action
+addEventListener('click',e=>{
+ if(e.target.closest('button,[data-tab],[data-go],[data-link]'))showPopup(false);
+});
 
 /* ===== Contest: own tab, leaderboard + verified badge + prize distribution ===== */
 const maskId=v=>{const s=String(v).replace(/[^0-9]/g,'');return s.length>6?s.slice(0,3)+'***'+s.slice(-3):s};
@@ -648,7 +653,6 @@ function go(id){
  document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id===id));
  scrollTo(0,0);
  if(id==='contest')loadContest();
- maybeInterstitial();
 }
 addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-go]');if(b)go(b.dataset.tab||b.dataset.go)});
 // ripple on buttons + 3D tilt on cards
@@ -679,7 +683,11 @@ setInterval(timer,1000);
  const r=await api('/api/me');
  if(blocked)return;
  if(!S){$('gate-msg').textContent=r.error||'Open this app from the Telegram bot';return}
- if(S.isVerified)$('gate').style.display='none';else gate()})();
+ if(S.isVerified){
+  $('gate').style.display='none';
+  // Popup on bot open (after a short delay so the dashboard shows first)
+  if(!openShown){openShown=true;setTimeout(()=>showPopup(true),INTER_OPEN_DELAY)}
+ }else gate()})();
 </script>
 </body>
 </html>
