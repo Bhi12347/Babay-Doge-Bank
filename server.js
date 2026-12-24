@@ -123,6 +123,8 @@ const DAILY_MS = 24 * 3600 * 1000;
 const MIN_WITHDRAW = 60e6 * U;
 const MIN_ADS = 4;
 const MIN_REFS = 0;
+// Referral "active" = verified + ad dekhi hai + pichle 7 din me ad claim kiya
+const REF_ACTIVE_MS = 7 * 24 * 3600 * 1000;
 
 // ---------- WATCH ADS (Monetag rewarded) ----------
 const AD_REWARD = 200000 * U;
@@ -209,6 +211,7 @@ const SCHEMA = [
     sec_review BOOLEAN NOT NULL DEFAULT FALSE
 )`,
 `CREATE INDEX IF NOT EXISTS users_referred_by ON users(referred_by)`,
+`CREATE INDEX IF NOT EXISTS users_created ON users(created_at)`,
 `CREATE TABLE IF NOT EXISTS referrals (
     referee_id TEXT PRIMARY KEY,
     referrer_id TEXT NOT NULL,
@@ -612,11 +615,40 @@ async function auth(req, res, next) {
 }
 
 // ---------- VIEWS ----------
+// Referral status per referee: verified (channels join + device check ho chuka) aur active (ad dekha + pichle 7 din me claim)
+async function referralData(userId) {
+    const since = Date.now() - REF_ACTIVE_MS;
+    const [list, stats] = await Promise.all([
+        q(`SELECT u.id AS referee_id, u.is_verified, u.ads_watched, u.ad_last_claim, u.created_at, r.bonus, r.created_at AS ref_at
+           FROM users u LEFT JOIN referrals r ON r.referee_id = u.id
+           WHERE u.referred_by = $1 ORDER BY u.created_at DESC LIMIT 500`, [String(userId)]),
+        q(`SELECT COUNT(*)::int AS total,
+                  COUNT(*) FILTER (WHERE u.is_verified)::int AS verified,
+                  COUNT(*) FILTER (WHERE u.is_verified AND u.ads_watched > 0 AND u.ad_last_claim > $2)::int AS active
+           FROM users u WHERE u.referred_by = $1`, [String(userId), since])
+    ]);
+    const rows = list.rows.map(r => {
+        const verified = !!r.is_verified;
+        const active = verified && Number(r.ads_watched) > 0 && Number(r.ad_last_claim) > since;
+        return {
+            id: r.referee_id,
+            date: Number(r.ref_at || r.created_at),
+            bonus: fromMicro(r.bonus || 0),
+            verified,
+            active,
+            status: !verified ? 'NOT_VERIFIED' : active ? 'ACTIVE' : 'INACTIVE'
+        };
+    });
+    const s = stats.rows[0];
+    const total = s.total, verified = s.verified, active = s.active;
+    return { rows, stats: { total, verified, active, inactive: total - active, notVerified: total - verified } };
+}
+
 async function userView(u) {
-    const [pc, tasks, refs, wds, open] = await Promise.all([
+    const [pc, tasks, refData, wds, open] = await Promise.all([
         q('SELECT task FROM pending_claims WHERE user_id=$1', [u.id]),
         userTaskSet(u.id),
-        q('SELECT referee_id, bonus, created_at FROM referrals WHERE referrer_id=$1 ORDER BY created_at DESC LIMIT 500', [u.id]),
+        referralData(u.id),
         q('SELECT req_id, amount, address, status, tx, created_at FROM withdrawals WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50', [u.id]),
         q(`SELECT token, started_at FROM ad_sessions WHERE user_id=$1 AND status='OPEN' AND started_at > $2 ORDER BY started_at DESC LIMIT 1`,
             [u.id, Date.now() - AD_TOKEN_TTL_MS])
@@ -644,7 +676,8 @@ async function userView(u) {
         security: { status: SECURITY_ON ? (u.secStatus || 'OK') : 'OK' },
         proof: pending ? { task: pending.task, status: 'ready' } : null,
         openAd: o ? { token: o.token, startedAt: Number(o.started_at), minWatch: AD_MIN_WATCH_MS, ready: Date.now() - Number(o.started_at) >= AD_MIN_WATCH_MS } : null,
-        referrals: refs.rows.map(r => ({ id: r.referee_id, date: Number(r.created_at), bonus: fromMicro(r.bonus), status: 'COMPLETED' })),
+        referrals: refData.rows,
+        refStats: refData.stats,
         withdrawals: wds.rows.map(w => ({ id: w.req_id, amount: fromMicro(w.amount), address: w.address, status: w.status, date: Number(w.created_at), tx: w.tx })),
         _day: todayDay
     };
@@ -1327,7 +1360,7 @@ app.get('/admin/contest', checkAdmin, wrap(async (req, res) => {
 .st{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:14px}.st small{color:#7e8ba3;font-size:11px;text-transform:uppercase}.st div{font-size:18px;font-weight:bold;color:#19f5a5;margin-top:6px;word-break:break-all}
 .card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}.card h3{color:#19f5a5;margin:0 0 10px;font-size:15px}
 .b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:14px;border-radius:10px;cursor:pointer;width:100%;font-size:15px}.b:disabled{opacity:.4;cursor:not-allowed}
-table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}code{color:#19f5a5}</style></head><body>
+table{width:100%;border-collapse:collapse;min-width:560px}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;white-space:nowrap}th{color:#7e8ba3}code{color:#19f5a5}</style></head><body>
 <div class="top"><h1>🏆 Weekly Referral Contest</h1><a class="lo" href="/admin/dashboard">← Dashboard</a></div>
 <div class="grid">
 <div class="st"><small>Status</small><div>${esc(st.status)}</div></div>
@@ -1540,6 +1573,17 @@ async function withdrawRisk(uid, address) {
 }
 const riskCell = r => `${r.level === 'HIGH' ? '🔴' : r.level === 'MED' ? '🟡' : '🟢'} <small>${esc((r.flags || []).join(', ') || 'clean')}${r.ads24h ? ' | ads24h: ' + r.ads24h : ''}</small>`;
 
+// Shared admin page styles (tables scroll sideways instead of squeezing text)
+const ADMIN_CSS = `*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#f3f4f6;margin:0;padding:16px}h1{color:#19f5a5;font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.lo{background:#ef4444;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:bold;display:inline-block;margin:2px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.st{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:14px}.st small{color:#7e8ba3;font-size:11px;text-transform:uppercase}.st div{font-size:19px;font-weight:bold;color:#19f5a5;margin-top:6px}
+.card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px}.card h3{color:#19f5a5;margin:0 0 10px;font-size:15px}
+.tw{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+input,textarea{background:#05080f;border:1px solid #2a3a55;color:#fff;padding:10px;border-radius:8px;width:100%;font-size:14px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row input{flex:1;min-width:120px}
+.b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:9px 14px;border-radius:8px;cursor:pointer;margin:2px}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}
+table{width:100%;border-collapse:collapse;min-width:640px}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;white-space:nowrap}th{color:#7e8ba3}td small{white-space:normal}code{color:#19f5a5}.box{background:#05080f;padding:12px;border-radius:8px;border:1px solid #1d2a40;margin-top:10px;font-size:13px;line-height:1.8}
+.pg{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}.pg a{background:#1d2a40;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px}.pg a.on{background:#19f5a5;color:#031410;font-weight:bold}`;
+
 // ---------- ADMIN DASHBOARD ----------
 app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const agg = (await q(`SELECT COUNT(*)::int AS total,
@@ -1580,14 +1624,8 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     } else if (qs) userBox = '<p style="color:#ef4444">User not found!</p>';
 
     res.send(`<!DOCTYPE html><html><head><title>BabyDoge Bank Admin</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}body{background:#05080f;color:#f3f4f6;margin:0;padding:16px}h1{color:#19f5a5;font-size:22px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px}
-.lo{background:#ef4444;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:12px;font-weight:bold}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.st{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:14px}.st small{color:#7e8ba3;font-size:11px;text-transform:uppercase}.st div{font-size:19px;font-weight:bold;color:#19f5a5;margin-top:6px}
-.card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}.card h3{color:#19f5a5;margin:0 0 10px;font-size:15px}
-input,textarea{background:#05080f;border:1px solid #2a3a55;color:#fff;padding:10px;border-radius:8px;width:100%;font-size:14px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row input{flex:1;min-width:120px}
-.b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:9px 14px;border-radius:8px;cursor:pointer}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}
-table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}.box{background:#05080f;padding:12px;border-radius:8px;border:1px solid #1d2a40;margin-top:10px;font-size:13px;line-height:1.8}</style></head><body>
-<div class="top"><h1>🏦 BabyDoge Bank Admin</h1><span><a class="lo" style="background:#60a5fa;color:#031410;margin-right:6px" href="/admin/ads-list">🎬 Ads List</a><a class="lo" style="background:#f59e0b;color:#031410;margin-right:6px" href="/admin/security">🛡 Security${agg.blocked ? ' (' + agg.blocked + ')' : ''}</a><a class="lo" style="background:#19f5a5;color:#031410;margin-right:6px" href="/admin/contest">🏆 Referral Contest</a><a class="lo" href="/admin/logout">Logout</a></span></div>
+<style>${ADMIN_CSS}</style></head><body>
+<div class="top"><h1>🏦 BabyDoge Bank Admin</h1><span><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/users">👥 All Users</a><a class="lo" style="background:#60a5fa;color:#031410" href="/admin/ads-list">🎬 Ads List</a><a class="lo" style="background:#f59e0b;color:#031410" href="/admin/security">🛡 Security${agg.blocked ? ' (' + agg.blocked + ')' : ''}</a><a class="lo" style="background:#19f5a5;color:#031410" href="/admin/contest">🏆 Referral Contest</a><a class="lo" href="/admin/logout">Logout</a></span></div>
 <p style="font-size:12px;margin-bottom:6px">${TOTP_ON ? '🔒 2FA: <b>ON</b>' : '⚠️ 2FA: <b style="color:#f59e0b">OFF</b> - <a href="/admin/2fa-setup" style="color:#19f5a5">Enable now</a>'} | 🛡 Anti-fraud: <b>${SECURITY_ON ? 'ON' : 'OFF'}</b> | 🗄 DB: <b>PostgreSQL</b></p>
 <p style="font-size:12px;color:#7e8ba3;margin-bottom:12px;word-break:break-all">Webhook: <code>${esc(wh.url || 'NOT SET')}</code> | Pending: ${esc(wh.pending_update_count || 0)}${wh.last_error_message ? ' | <span style="color:#ef4444">Last error: ' + esc(wh.last_error_message) + '</span>' : ''} | Server: ${esc(PUBLIC_URL || 'PUBLIC_URL not set')} | Bot: @${esc(BOT_USERNAME)}</p>
 <div class="grid">
@@ -1597,7 +1635,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;bord
 <div class="st"><small>Paid Out</small><div>${fmtD(agg.paid)} ${COIN}</div></div>
 <div class="st"><small>Pending Requests</small><div>${pending.length} (${fmtD(pendingAmt)})</div></div>
 <div class="st"><small>🎬 Total Ads</small><div>${Number(agg.ads).toLocaleString('en-US')}</div></div></div>
-<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<button class="b g" style="width:100%;margin-bottom:10px" data-act="apprall">✅ Approve ALL (${pending.length})</button><table><tr><th>User</th><th>Amount</th><th>Refs</th><th>Ads</th><th>Withdrawn (paid #)</th><th>Wallet</th><th>Risk</th><th>Action</th></tr>${reqRows}</table>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
+<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<button class="b g" style="width:100%;margin-bottom:10px" data-act="apprall">✅ Approve ALL (${pending.length})</button><div class="tw"><table><tr><th>User</th><th>Amount</th><th>Refs</th><th>Ads</th><th>Withdrawn (paid #)</th><th>Wallet</th><th>Risk</th><th>Action</th></tr>${reqRows}</table></div>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
 <div class="card"><h3>🔍 Search &amp; Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(qs)}"><button class="b">Search</button></form>${userBox}</div>
 <div class="card"><h3>🛠 Referral Repair</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Verified users jinke referrer ko referral credit nahi mila, unhe ek click me theek karo.</p><button class="b g" style="width:100%" data-act="rep">Repair All Referrals</button></div>
 <div class="card"><h3>📢 Broadcast</h3><input id="bcimg" placeholder="Image link (optional, direct i.ibb.co/...jpg)" style="width:100%;margin-bottom:10px"><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
@@ -1616,6 +1654,44 @@ else if(a==='rep'){if(!confirm('Repair all missed referrals?'))return;d=await po
 else if(a==='bc'){const message=document.getElementById('bc').value;const image=document.getElementById('bcimg').value.trim();if(!message&&!image)return;if(!confirm('Send to all users?'))return;d=await post('/admin/broadcast',{message,image})}
 if(a!=='msg'&&a!=='bc')location.reload()});
 </script></body></html>`);
+}));
+
+// ---------- ADMIN: ALL USERS (paged, nothing hidden) ----------
+app.get('/admin/users', checkAdmin, wrap(async (req, res) => {
+    const PER = 50;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const qs = String(req.query.q || '').trim().slice(0, 64).replace(/^@/, '');
+    const where = qs ? 'WHERE id ILIKE $1 OR username ILIKE $1' : '';
+    const pat = qs ? '%' + qs + '%' : null;
+    const total = (await q(`SELECT COUNT(*)::int AS n FROM users ${where}`, pat ? [pat] : [])).rows[0].n;
+    const pages = Math.max(1, Math.ceil(total / PER));
+    const cur = Math.min(page, pages);
+    const params = pat ? [pat, PER, (cur - 1) * PER] : [PER, (cur - 1) * PER];
+    const rowsQ = await q(
+        `SELECT id, username, is_verified, is_banned, balance, ads_watched, referred_by, created_at
+         FROM users ${where} ORDER BY created_at DESC LIMIT $${pat ? 2 : 1} OFFSET $${pat ? 3 : 2}`, params);
+    const verifiedAll = (await q('SELECT COUNT(*) FILTER (WHERE is_verified)::int AS v, COUNT(*)::int AS t FROM users')).rows[0];
+    const dt = ms => ms ? new Date(Number(ms)).toISOString().slice(0, 10) : '-';
+    const rowsHtml = rowsQ.rows.map((u, i) => `<tr><td>${(cur - 1) * PER + i + 1}</td><td><b>${esc(u.username || 'User')}</b></td><td><code>${esc(u.id)}</code></td>
+<td>${u.is_verified ? '✅ Yes' : '❌ No'}</td><td>${u.is_banned ? '🚫 Yes' : 'No'}</td><td>${fmtD(u.balance)}</td><td>${u.ads_watched}</td><td>${u.referred_by ? '<code>' + esc(u.referred_by) + '</code>' : 'Direct'}</td><td>${dt(u.created_at)}</td></tr>`).join('');
+    const pgLink = p => `/admin/users?page=${p}${qs ? '&q=' + encodeURIComponent(qs) : ''}`;
+    let pg = '';
+    for (let p = 1; p <= pages; p++) {
+        if (pages > 12 && Math.abs(p - cur) > 2 && p !== 1 && p !== pages) { if (p === 2 || p === pages - 1) pg += '<span style="color:#7e8ba3">…</span>'; continue; }
+        pg += `<a href="${pgLink(p)}" class="${p === cur ? 'on' : ''}">${p}</a>`;
+    }
+    res.send(`<!DOCTYPE html><html><head><title>All Users</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>${ADMIN_CSS}</style></head><body>
+<div class="top"><h1>👥 All Users</h1><span><a class="lo" style="background:#1d2a40" href="/admin/dashboard">← Dashboard</a></span></div>
+<div class="grid">
+<div class="st"><small>Total users</small><div>${verifiedAll.t}</div></div>
+<div class="st"><small>Verified</small><div>${verifiedAll.v}</div></div>
+<div class="st"><small>Showing (filter)</small><div>${total}</div></div>
+<div class="st"><small>Page</small><div>${cur} / ${pages}</div></div></div>
+<div class="card"><form method="GET" class="row"><input name="q" placeholder="Search ID or @username" value="${esc(qs)}"><button class="b">Search</button>${qs ? '<a class="b" style="text-decoration:none" href="/admin/users">Clear</a>' : ''}</form></div>
+<div class="card"><div class="tw"><table><tr><th>#</th><th>Username</th><th>Telegram ID</th><th>Verified</th><th>Banned</th><th>Balance</th><th>Ads</th><th>Referred by</th><th>Joined</th></tr>${rowsHtml || '<tr><td colspan="9">No users.</td></tr>'}</table></div>
+<div class="pg">${pg}</div></div>
+</body></html>`);
 }));
 
 app.post('/admin/action', checkAdmin, wrap(async (req, res) => {
@@ -1732,14 +1808,14 @@ app.get('/admin/security', checkAdmin, wrap(async (req, res) => {
         q('SELECT type, COUNT(*)::int AS n FROM security_logs WHERE at > $1 GROUP BY type ORDER BY n DESC', [d1])
     ]);
     const dt = ms => ms ? new Date(Number(ms)).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '-';
-    const flaggedHtml = flagged.rows.length ? `<table><tr><th>User</th><th>Status</th><th>Reason</th><th>When</th><th>Action</th></tr>${flagged.rows.map(x =>
-        `<tr><td><code>${esc(x.id)}</code><br>${esc(x.username)}${x.is_banned ? ' 🚫' : ''}</td><td>${esc(x.sec_status || 'OK')}</td><td>${esc(x.sec_reason || '-')}</td><td>${dt(x.sec_at)}</td><td><button class="b" data-uid="${esc(x.id)}" data-do="unblock">Unblock</button> <button class="b" data-uid="${esc(x.id)}" data-do="clear">Clear</button> <button class="b" data-uid="${esc(x.id)}" data-do="ban">Ban</button></td></tr>`).join('')}</table>` : '<p style="color:#7e8ba3">No flagged accounts.</p>';
-    const logHtml = logs.rows.length ? `<table><tr><th>Time</th><th>User</th><th>Type</th><th>Action</th><th>Reason</th></tr>${logs.rows.map(l =>
-        `<tr><td>${dt(l.at)}</td><td><code>${esc(l.user_id)}</code></td><td>${esc(l.type)}</td><td>${esc(l.action)}</td><td>${esc(l.reason || '')}</td></tr>`).join('')}</table>` : '<p style="color:#7e8ba3">No events.</p>';
+    const flaggedHtml = flagged.rows.length ? `<div class="tw"><table><tr><th>User</th><th>Status</th><th>Reason</th><th>When</th><th>Action</th></tr>${flagged.rows.map(x =>
+        `<tr><td><code>${esc(x.id)}</code><br>${esc(x.username)}${x.is_banned ? ' 🚫' : ''}</td><td>${esc(x.sec_status || 'OK')}</td><td>${esc(x.sec_reason || '-')}</td><td>${dt(x.sec_at)}</td><td><button class="b" data-uid="${esc(x.id)}" data-do="unblock">Unblock</button> <button class="b" data-uid="${esc(x.id)}" data-do="clear">Clear</button> <button class="b" data-uid="${esc(x.id)}" data-do="ban">Ban</button></td></tr>`).join('')}</table></div>` : '<p style="color:#7e8ba3">No flagged accounts.</p>';
+    const logHtml = logs.rows.length ? `<div class="tw"><table><tr><th>Time</th><th>User</th><th>Type</th><th>Action</th><th>Reason</th></tr>${logs.rows.map(l =>
+        `<tr><td>${dt(l.at)}</td><td><code>${esc(l.user_id)}</code></td><td>${esc(l.type)}</td><td>${esc(l.action)}</td><td>${esc(l.reason || '')}</td></tr>`).join('')}</table></div>` : '<p style="color:#7e8ba3">No events.</p>';
     const typeHtml = byType.rows.map(x => `<span style="margin-right:12px">${esc(x.type)}: <b>${x.n}</b></span>`).join('') || 'none';
     res.send(`<!DOCTYPE html><html><head><title>Security</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>body{background:#05080f;color:#f3f4f6;font-family:'Segoe UI',sans-serif;margin:0;padding:16px}h1{color:#f59e0b;font-size:22px}.card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}code{color:#19f5a5}.b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:6px 9px;border-radius:8px;cursor:pointer;margin:2px}a{color:#19f5a5}</style></head><body>
-<h1>🛡 Security (anti-fraud: ${SECURITY_ON ? 'ON' : 'OFF'})</h1><p><a href="/admin/dashboard">← Dashboard</a></p>
+<style>${ADMIN_CSS}h1{color:#f59e0b}</style></head><body>
+<h1>🛡 Security (anti-fraud: ${SECURITY_ON ? 'ON' : 'OFF'})</h1><p><a href="/admin/dashboard" style="color:#19f5a5">← Dashboard</a></p>
 <div class="card"><h3>24h by type</h3><p style="font-size:12px">${typeHtml}</p></div>
 <div class="card"><h3>Flagged</h3>${flaggedHtml}</div>
 <div class="card"><h3>Events</h3>${logHtml}</div>
@@ -1775,15 +1851,16 @@ app.get('/admin/ads-list', checkAdmin, wrap(async (req, res) => {
     const rows = users.rows.map((u, i) =>
         '<tr><td>' + (i + 1) + '</td><td><b>' + esc(u.username || 'User') + '</b></td><td><code>' + esc(u.id) + '</code></td><td><b>' + u.ads_watched + '</b></td><td>' + (todayMap.get(u.id) || 0) + '</td><td>' + (u.is_banned ? '🚫 Blocked' : '✅ OK') + '</td><td>' + btn(u.id, u.is_banned) + '</td></tr>').join('');
     const activeHtml = activeRows.rows.length
-        ? '<table><tr><th>#</th><th>Username</th><th>Telegram ID</th><th>Last 10 min ads</th><th>Last claim</th><th>Action</th></tr>' +
-          activeRows.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(nameOf.get(r.id) || 'User') + '</b></td><td><code>' + esc(r.id) + '</code></td><td><b>' + r.n + '</b></td><td>' + new Date(Number(r.last)).toISOString().slice(11, 19) + ' UTC</td><td>' + btn(r.id, bannedOf.get(r.id)) + '</td></tr>').join('') + '</table>'
+        ? '<div class="tw"><table><tr><th>#</th><th>Username</th><th>Telegram ID</th><th>Last 10 min ads</th><th>Last claim</th><th>Action</th></tr>' +
+          activeRows.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + esc(nameOf.get(r.id) || 'User') + '</b></td><td><code>' + esc(r.id) + '</code></td><td><b>' + r.n + '</b></td><td>' + new Date(Number(r.last)).toISOString().slice(11, 19) + ' UTC</td><td>' + btn(r.id, bannedOf.get(r.id)) + '</td></tr>').join('') + '</table></div>'
         : '<p style="color:#7e8ba3;font-size:12px">Pichle 10 minute me koi active user nahi.</p>';
     res.send(`<!DOCTYPE html><html><head><title>Ads List</title><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>body{background:#05080f;color:#f3f4f6;font-family:'Segoe UI',sans-serif;margin:0;padding:16px}h1{color:#60a5fa;font-size:22px}.card{background:#0c121d;border:1px solid #1d2a40;border-radius:12px;padding:16px;margin-bottom:16px;overflow-x:auto}.card h3{color:#60a5fa;margin:0 0 10px;font-size:15px}table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;word-break:break-all}th{color:#7e8ba3}code{color:#19f5a5}.b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:7px 10px;border-radius:8px;cursor:pointer;margin:2px}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}a{color:#19f5a5}</style></head><body>
-<h1>🎬 Ads List</h1><p><a href="/admin/dashboard">← Dashboard</a> | Total ads: <b>${Number(totalRow.rows[0].t).toLocaleString('en-US')}</b> | Abhi ads dekh rahe: <b>${openRow.rows[0].n}</b></p>
+<style>${ADMIN_CSS}h1{color:#60a5fa}.card h3{color:#60a5fa}</style></head><body>
+<h1>🎬 Ads List</h1><p><a href="/admin/dashboard" style="color:#19f5a5">← Dashboard</a> | Total ads: <b>${Number(totalRow.rows[0].t).toLocaleString('en-US')}</b> | Abhi ads dekh rahe: <b>${openRow.rows[0].n}</b></p>
+<p style="font-size:12px;color:#7e8ba3">Ye list sirf wo users dikhati hai jinhone kam az kam 1 ad dekha ho. Poori user list ke liye <a href="/admin/users" style="color:#19f5a5">All Users</a> dekho.</p>
 <div class="card"><h3>☑️ Multiple select</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" data-sel="all">Sab select</button><button class="b" data-sel="none">Clear</button><button class="b r" data-bulk="block">Selected ko Block</button><button class="b g" data-bulk="unblock">Selected ko Unblock</button></div></div>
 <div class="card"><h3>🟢 Active (pichle 10 minute)</h3>${activeHtml}</div>
-<div class="card"><h3>Top 300 users</h3><table><tr><th>#</th><th>Username</th><th>Telegram ID</th><th>Total Ads</th><th>Aaj</th><th>Status</th><th>Action</th></tr>${rows || '<tr><td colspan="7">Abhi tak koi ad nahi.</td></tr>'}</table></div>
+<div class="card"><h3>Top 300 users (ad dekhne wale)</h3><div class="tw"><table><tr><th>#</th><th>Username</th><th>Telegram ID</th><th>Total Ads</th><th>Aaj</th><th>Status</th><th>Action</th></tr>${rows || '<tr><td colspan="7">Abhi tak koi ad nahi.</td></tr>'}</table></div></div>
 <script>
 document.addEventListener('click',async e=>{
   const sb=e.target.closest('[data-sel]');
@@ -1846,20 +1923,3 @@ const httpServer = app.listen(PORT, async () => {
 });
 httpServer.keepAliveTimeout = 65 * 1000;
 httpServer.headersTimeout = 66 * 1000;
-async function sendWelcome(chatId, reply_markup) {
-    const text = '🐶 <b>Welcome to BabyDoge Bank</b> 🐶🏦\n\n' +
-        '🪙 Calaim Daily Bonouses\n' +
-        '📺 Unlimited Ads &amp; Rewards\n' +
-        '🎯 Complete Daily Tasks\n' +
-        '👥 Invite Friends &amp; Earn More\n\n' +
-        '🚀 Watch. Earn. Cash out 💲!';
-    if (WELCOME_IMG) {
-        const r = await tg('sendPhoto', { chat_id: chatId, photo: WELCOME_IMG, caption: text, parse_mode: 'HTML', reply_markup });
-        if (r.ok) return r;
-    }
-    return sendMsg(chatId, text, reply_markup);
-}
-
-async function sendJoinPrompt(chatId) {
-    return sendWelcome(chatId, welcomeKb());
-}
