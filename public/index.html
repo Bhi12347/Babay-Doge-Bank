@@ -8,7 +8,7 @@
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Lilita+One&display=swap">
 <style>
-/* BABYDOGE BANK v7: full-screen red + gold vault UI, Contest tab, rewarded ads + popup ads */
+/* BABYDOGE BANK v8: full-screen red + gold vault UI, Contest tab, rewarded ads + popup ads, referral stats */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--cream:#fff3cf;--gold:#ffd24a;--gold2:#ffe27a;--ok:#6dff9a;--blue:#1d8cf8}
 html,body{min-height:100%}
@@ -114,7 +114,7 @@ button:disabled{filter:grayscale(.85) brightness(.8);opacity:.75;cursor:default}
 .ripple{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fffc;animation:rip .5s ease-out forwards;pointer-events:none}
 @keyframes rip{to{transform:scale(14);opacity:0}}
 
-/* bottom bar (garland strip removed) */
+/* bottom bar */
 nav{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(96%,470px);z-index:9;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:16px 6px 7px;border:3px solid transparent;border-radius:22px;
  background:linear-gradient(#5a2210,#2a0d05) padding-box,linear-gradient(135deg,#fff1a8,#d9971a,#8a5200,#ffe27a,#c98a10) border-box;
  box-shadow:0 5px 0 #1a0603,0 14px 24px #000c,inset 0 0 0 2px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,226,122,.3)}
@@ -144,8 +144,8 @@ input::placeholder{color:#b88a55}
 .linkrow textarea{flex:1;min-width:0;margin:0;resize:none;overflow:hidden;word-break:break-all;font:700 12px/1.5 'Baloo 2',sans-serif;padding:9px 10px;field-sizing:content}
 .linkrow button{flex:none;padding:9px 12px;font-size:16px}
 .min{margin:4px 0;color:var(--gold2);font:400 17px 'Lilita One',sans-serif;text-shadow:0 2px 0 #3a0508}
-.st{font:400 14px 'Lilita One',sans-serif;padding:3px 12px;border-radius:99px;color:#2a1000;border:2px solid #7a4300;box-shadow:0 2px 0 #0008}
-.st.pr{background:#ffd45c}.st.ap{background:#6dff9a}.st.de{background:#ff8c9c}
+.st{font:400 13px 'Lilita One',sans-serif;padding:3px 10px;border-radius:99px;color:#2a1000;border:2px solid #7a4300;box-shadow:0 2px 0 #0008;white-space:nowrap}
+.st.pr{background:#ffd45c}.st.ap{background:#6dff9a}.st.de{background:#ff8c9c}.st.gr{background:#cfd6e0}
 .wtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;margin-bottom:14px;border-radius:22px;background:#1a0803;border:3px solid #b9801a;box-shadow:inset 0 3px 8px #000c}
 .wtabs button{font-size:17px;white-space:nowrap;padding:9px 4px;background:linear-gradient(#6b2a18,#3d140a) padding-box,linear-gradient(#b9801a,#6a3b0b) border-box;color:#e9c98a;text-shadow:0 2px 0 #0008;box-shadow:0 4px 0 #1a0603}
 .wtabs button.sel{background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 4px 0 #8a5200,0 0 16px rgba(255,200,60,.6)}
@@ -169,6 +169,14 @@ input::placeholder{color:#b88a55}
 .tm small{display:block;font-size:11px;color:#ffe0a0;margin-top:3px}
 .task button{flex:none;min-width:82px;padding:8px 5px;font-size:16px;background:linear-gradient(#fff1a8,#ffcf3d 45%,#e09a12) padding-box,linear-gradient(#fff,#c98a10,#fff1a8) border-box;color:#5a1a00;text-shadow:0 1px 0 #fff9;box-shadow:0 5px 0 #8a5200,inset 0 2px 0 #fffb}
 .task button:disabled{filter:none;opacity:1;background:linear-gradient(#a9937a,#7a6650) padding-box,linear-gradient(#c9b48a,#8a7048) border-box;color:#3a2a18;text-shadow:none;box-shadow:0 4px 0 #3a2a18}
+
+/* referral stats */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
+.stats div{padding:9px;border-radius:14px;background:rgba(0,0,0,.35);border:1.5px solid rgba(255,210,74,.45);text-align:center}
+.stats small{display:block;font-size:11px;color:#e9c98a;letter-spacing:.5px;text-transform:uppercase}
+.stats b{display:block;font:400 22px 'Lilita One',sans-serif;color:#fff3cf;margin-top:2px}
+.stats .ok b{color:#6dff9a}
+.stats .bad b{color:#ff8c9c}
 
 /* contest */
 .pool{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:10px 0 14px;border:2px solid #e0a21c;border-radius:16px;background:linear-gradient(#3d0a14,#1d0408);box-shadow:inset 0 0 14px #000c}
@@ -207,8 +215,8 @@ input::placeholder{color:#b88a55}
 /* toast */
 #toast{position:fixed;top:12px;left:5%;right:5%;z-index:80;display:none;padding:12px;border-radius:16px;text-align:center;font:400 18px 'Lilita One',sans-serif;color:#4a1f00;background:linear-gradient(#fff1a8,#ffcf3d 60%,#e09a12);border:3px solid #8a5200;box-shadow:0 6px 0 #5a3000,0 14px 22px #000a}
 
-/* gate */
-#gate{position:fixed;inset:0;z-index:30;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:28px 22px 60px;text-align:center;color:var(--cream);
+/* gate (hidden by default; only shown for join-channel or blocked states) */
+#gate{position:fixed;inset:0;z-index:30;display:none;overflow-y:auto;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:28px 22px 60px;text-align:center;color:var(--cream);
  background:radial-gradient(260px 260px at 50% 18%,rgba(255,190,80,.45),transparent 70%),linear-gradient(#3b2110,#24120a 50%,#150803)}
 #gate>*{flex:none}
 #gate p{font-size:16px}
@@ -333,6 +341,14 @@ input::placeholder{color:#b88a55}
  <div class="ptitle">Team</div>
  <div class="card"><h2>👥 Invite friends</h2><p>You get <b id="refrw">7,000,000</b> BabyDoge for each verified friend.</p>
   <div class="linkrow"><textarea id="link" readonly rows="2" aria-label="Your referral link"></textarea><button class="gold" id="copy">📋 Copy</button></div><button class="wide" id="share">Share my link</button></div>
+ <div class="card"><h2>📊 My referral stats</h2>
+  <div class="stats">
+   <div><small>Total referrals</small><b id="rs-total">0</b></div>
+   <div class="ok"><small>Verified</small><b id="rs-verified">0</b></div>
+   <div class="ok"><small>Active</small><b id="rs-active">0</b></div>
+   <div class="bad"><small>Inactive</small><b id="rs-inactive">0</b></div>
+  </div>
+ </div>
  <div class="card"><h2>My team</h2><div id="refs"></div></div>
  <button class="coral wide" data-go="ads" style="margin:0 0 14px">🎬 Watch ads</button>
 </section>
@@ -398,13 +414,10 @@ const $=id=>document.getElementById(id), fmt=n=>Math.floor(+n||0).toLocaleString
 const sh=n=>{n=+n||0;return n>=1e9?+(n/1e9).toFixed(2)+'B':n>=1e6?+(n/1e6).toFixed(2)+'M':n>=1e4?+(n/1e3).toFixed(1)+'K':fmt(n)};
 const dot=(id,on)=>{const e=$('dot-'+id);if(e)e.classList.toggle('on',!!on)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Works in any Telegram client or browser. Live data needs the app to be opened from the bot (initData is then present).
 const tg=window.Telegram&&Telegram.WebApp, user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
-// Only inside the Telegram bot: everywhere else the page stays closed
-if(!(tg&&tg.initData)){
- document.body.innerHTML='<div id="gate"><h2>🔒 Open only in Telegram</h2><p>Please open this app from the bot.</p><a href="https://t.me/'+BOT+'" style="color:#ffd45c;font-weight:800;font-size:18px">Open @'+BOT+'</a></div>';
- throw new Error('Telegram only');
-}
-tg.ready();tg.expand();
+const INIT=(tg&&tg.initData)||'';
+try{tg&&tg.ready();tg&&tg.expand()}catch(e){}
 let S=null, offset=0, busy=false, adToken=null, opened={};
 // Device identity: the same ID is kept in three places so clearing one does not reset it
 let dev='', hw='', blocked=false;
@@ -455,12 +468,13 @@ try{if(window.Adsgram){
 }}catch(e){}
 
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3000)}
-function open_(u){if(tg&&u.startsWith('https://t.me/'))tg.openTelegramLink(u);else if(tg)tg.openLink(u);else open(u)}
+function open_(u){if(tg&&u.startsWith('https://t.me/')&&tg.openTelegramLink)tg.openTelegramLink(u);else if(tg&&tg.openLink)tg.openLink(u);else window.open(u,'_blank')}
 
 async function api(path,body){
  if(blocked)return{ok:false,error:'Blocked'};
+ if(!INIT)return{ok:false,error:'Open this app from the bot (Open button) to load your live data.'};
  try{
-  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json','x-init-data':tg.initData,'x-device-id':dev,'x-device-fp':dev,'x-device-fp2':dev,'x-ts':String(Date.now()),'x-nonce':Date.now()+'-'+Math.random().toString(16).slice(2)},body:JSON.stringify({...body,hw}),signal:AbortSignal.timeout(60000)});
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json','x-init-data':INIT,'x-device-id':dev,'x-device-fp':dev,'x-device-fp2':dev,'x-ts':String(Date.now()),'x-nonce':Date.now()+'-'+Math.random().toString(16).slice(2)},body:JSON.stringify({...body,hw}),signal:AbortSignal.timeout(60000)});
   const d=await r.json();
   if(d.code==='DEVICE_BLOCKED'){if(!blocked)block(d.error);return d}
   if(d.data)set(d.data);
@@ -474,11 +488,28 @@ function gate(){if(blocked)return;$('gate').style.display='flex';$('gate-msg').t
 function set(d){S=d;offset=d.serverTime-Date.now();render()}
 
 const dailyLeft=()=>((S&&S.daily&&+S.daily.lastClaim)||0)+DAY-(Date.now()+offset);
-const rules=()=>({min:(S.rules&&+S.rules.minWithdraw)||6e7});
-const refs=()=>(S.referrals||[]).filter(r=>r.id);
-const watched=()=>(S.ads&&+S.ads.watched)||0;
+const rules=()=>({min:(S&&S.rules&&+S.rules.minWithdraw)||6e7});
+const refs=()=>((S&&S.referrals)||[]).filter(r=>r.id);
+const watched=()=>(S&&S.ads&&+S.ads.watched)||0;
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
 const esc=s=>String(s).replace(/[^\w.\- ]/g,'');
+
+// Referral status. Server may send r.verified and r.active booleans; if missing, we fall back to the bonus.
+const isVerified=r=>r.verified!==undefined?!!r.verified:(+r.bonus>0);
+const isActive=r=>r.active!==undefined?!!r.active:isVerified(r);
+function renderRefStats(){
+ const list=refs(), total=list.length;
+ const verified=list.filter(isVerified).length;
+ const active=list.filter(r=>isVerified(r)&&isActive(r)).length;
+ $('rs-total').textContent=fmt(total);
+ $('rs-verified').textContent=fmt(verified);
+ $('rs-active').textContent=fmt(active);
+ $('rs-inactive').textContent=fmt(total-active);
+ $('refs').innerHTML=list.length?list.map(r=>{
+  const st=!isVerified(r)?'<span class="st de">Not verified</span>':isActive(r)?'<span class="st ap">Active</span>':'<span class="st gr">Inactive</span>';
+  return '<div class="row"><span>ID '+esc(r.id)+' '+st+'</span><b>+'+fmt(r.bonus)+'</b></div>'}).join('')
+  :'<p>No friends yet. Share your link to start.</p>';
+}
 
 const badge=v=>{const k=String(v).toUpperCase(),b=k==='PAID'?['ap','Approved']:k==='DECLINED'?['de','Declined']:['pr','Processing'];return '<span class="st '+b[0]+'">'+b[1]+'</span>'};
 function wtab(h){$('pw').hidden=h;$('ph').hidden=!h;$('th').classList.toggle('sel',h);$('tw').classList.toggle('sel',!h)}
@@ -489,6 +520,7 @@ function timer(){
  b.innerHTML=l>0?'Next gift<br>'+new Date(l).toISOString().slice(11,19):'Claim<br>'+fmt((S.rewards&&S.rewards.daily)||5e5);
 }
 function render(){
+ if(!S)return;
  $('bal').textContent=$('wbal').textContent=fmt(S.balance);
  $('cp').textContent=sh(S.balance);
  $('adcount').textContent=fmt(watched());
@@ -501,7 +533,7 @@ function render(){
   const done=S.tasks&&S.tasks[id], yt=id[0]==='y', ready=S.proof&&S.proof.task===id;
   const label=done?'Claimed':ready?'Claim':opened[id]?(yt?'Submit':'Check'):'Start';
   return '<div class="task"><div class="ti'+(yt?' yt':'')+'"><svg viewBox="0 0 24 24"><path d="'+(yt?YT:TG)+'"/></svg></div><div class="tm"><b>'+name+'</b><em>+'+fmt(rw.task||5e6)+' BabyDoge</em>'+(yt?'<small>Subscribe, submit your task &amp; claim your reward!</small>':'')+'</div><button data-task="'+id+'"'+(done?' disabled':'')+'>'+label+'</button></div>'}).join('');
- $('refs').innerHTML=refs().map(r=>row('ID '+esc(r.id),'+'+fmt(r.bonus))).join('')||'<p>No friends yet. Share your link to start.</p>';
+ renderRefStats();
  const q=rules();
  $('rules').textContent=q.min/1e6+' Million';
  $('hist').innerHTML=(S.withdrawals||[]).map(w=>row(new Date(w.date).toLocaleDateString()+' · '+fmt(w.amount),badge(w.status))).join('')||'<p>No withdrawals yet.</p>';
@@ -562,12 +594,11 @@ async function showPopup(force){
  try{await inter.show();lastInter=Date.now()}catch(e){}
  interBusy=false;
 }
-// Any tap on a button or menu item counts as a user action
 addEventListener('click',e=>{
  if(e.target.closest('button,[data-tab],[data-go],[data-link]'))showPopup(false);
 });
 
-/* ===== Contest: own tab, leaderboard + verified badge + prize distribution ===== */
+/* ===== Contest ===== */
 const maskId=v=>{const s=String(v).replace(/[^0-9]/g,'');return s.length>6?s.slice(0,3)+'***'+s.slice(-3):s};
 const prizeTxt=n=>n>=1e9?(n/1e9)+'B':n>=1e6?(n/1e6)+'M':fmt(n);
 const CHECK='<span class="vchk" title="Qualified"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg></span>';
@@ -575,7 +606,7 @@ const RANK_ICON=['🥇','🥈','🥉'];
 async function loadContest(){
  $('c-list').innerHTML='<p>Loading…</p>';
  const r=await api('/api/refcontest'),c=r.ok&&r.contest;
- if(!c){$('c-list').innerHTML='<p>Contest is not available yet.</p>';$('c-prizes').innerHTML='';return}
+ if(!c){$('c-list').innerHTML='<p>'+(r.error||'Contest is not available yet.')+'</p>';$('c-prizes').innerHTML='';return}
  $('c-mine').textContent=fmt(c.mine);
  $('c-rank').textContent=c.rank?'#'+(+c.rank):'-';
  const prizes=(c.prizes&&c.prizes.length)?c.prizes:PRIZES;
@@ -594,7 +625,7 @@ async function loadContest(){
 
 $('tasks').onclick=e=>{
  const id=e.target.dataset.task;if(!id)return;
- const link=TASKS.find(t=>t[0]===id)[2], yt=id[0]==='y', ready=S.proof&&S.proof.task===id;
+ const link=TASKS.find(t=>t[0]===id)[2], yt=id[0]==='y', ready=S&&S.proof&&S.proof.task===id;
  if(!ready&&!opened[id]){open_(link);opened[id]=true;return render()}
  run(async()=>{
   const r=await api(ready?'/api/yt/claim':yt?'/api/yt/submit':'/api/task',{taskId:id});
@@ -616,7 +647,6 @@ function confirmWd(amount,address){
  });
 }
 
-/* MAX: fill the whole available balance into the amount field */
 $('max').onclick=()=>{
  if(!S)return toast('Please wait, loading your balance…');
  const b=Math.floor(+S.balance||0);
@@ -625,6 +655,7 @@ $('max').onclick=()=>{
 };
 
 $('wd').onclick=()=>run(async()=>{
+ if(!S)return toast('Open the app from the bot to withdraw');
  const q=rules(),amount=+$('amt').value,address=$('addr').value.trim();
  if(amount<q.min)return toast('Minimum withdraw is '+fmt(q.min)+' BabyDoge');
  if(amount>S.balance)return toast('Insufficient balance. You have '+fmt(S.balance)+' BabyDoge');
@@ -646,7 +677,7 @@ $('copy').onclick=async()=>{
 };
 $('share').onclick=()=>open_('https://t.me/share/url?url='+encodeURIComponent($('link').value));
 $('channels').onclick=e=>{const b=e.target.closest('[data-link]');if(b)open_(b.dataset.link)};
-$('verify').onclick=async()=>{const r=await api('/api/verify');if(!blocked&&!fail(r)&&S.isVerified)$('gate').style.display='none'};
+$('verify').onclick=async()=>{const r=await api('/api/verify');if(!blocked&&!fail(r)&&S&&S.isVerified)$('gate').style.display='none'};
 
 function go(id){
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===id));
@@ -679,15 +710,22 @@ addEventListener('pointerdown',e=>{
 addEventListener('scroll',()=>document.querySelectorAll('.fx').forEach(f=>f.remove()),{passive:true});
 setInterval(timer,1000);
 
-(async()=>{await Promise.all([findApi(),identify()]);
+(async()=>{
+ await Promise.all([findApi(),identify()]);
+ if(!INIT){
+  // Opened outside the bot's Open button (any browser or chat link): app still opens, live data needs the bot button
+  toast('Open from the bot (Open button) to see your live balance');
+  render();
+  return;
+ }
  const r=await api('/api/me');
  if(blocked)return;
- if(!S){$('gate-msg').textContent=r.error||'Open this app from the Telegram bot';return}
+ if(!S){toast(r.error||'Could not load your data. Try again.');return}
  if(S.isVerified){
   $('gate').style.display='none';
-  // Popup on bot open (after a short delay so the dashboard shows first)
   if(!openShown){openShown=true;setTimeout(()=>showPopup(true),INTER_OPEN_DELAY)}
- }else gate()})();
+ }else gate();
+})();
 </script>
 </body>
 </html>
