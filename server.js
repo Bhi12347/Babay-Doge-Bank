@@ -1584,7 +1584,8 @@ const ADMIN_CSS = `*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}bod
 input,textarea{background:#05080f;border:1px solid #2a3a55;color:#fff;padding:10px;border-radius:8px;width:100%;font-size:14px}.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row input{flex:1;min-width:120px}
 .b{background:#19f5a5;color:#031410;border:none;font-weight:bold;padding:9px 14px;border-radius:8px;cursor:pointer;margin:2px}.b.g{background:#22c55e;color:#fff}.b.r{background:#ef4444;color:#fff}
 table{width:100%;border-collapse:collapse;min-width:640px}th,td{padding:8px;text-align:left;border-bottom:1px solid #1d2a40;font-size:12px;white-space:nowrap}th{color:#7e8ba3}td small{white-space:normal}code{color:#19f5a5}.box{background:#05080f;padding:12px;border-radius:8px;border:1px solid #1d2a40;margin-top:10px;font-size:13px;line-height:1.8}
-.pg{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}.pg a{background:#1d2a40;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px}.pg a.on{background:#19f5a5;color:#031410;font-weight:bold}`;
+.pg{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}.pg a{background:#1d2a40;color:#fff;padding:6px 10px;border-radius:6px;text-decoration:none;font-size:12px}.pg a.on{background:#19f5a5;color:#031410;font-weight:bold}
+.rq{background:#05080f;border:1px solid #1d2a40;border-radius:10px;padding:12px;margin-bottom:10px;word-break:break-word}.rq-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.rq-top b{font-size:14px}.rq-amt{color:#19f5a5;font-weight:bold;font-size:15px}.rq-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.rq-grid small,.rq-wallet small{display:block;color:#7e8ba3;font-size:11px}.rq-grid b{font-size:13px}.rq-wallet{margin-bottom:8px}.rq-wallet code{word-break:break-all;font-size:12px}.rq-risk{font-size:12px;margin:6px 0}.rq-btns{display:flex;gap:6px;flex-wrap:wrap}.rq-btns .b{flex:1;min-width:90px}`;
 
 // ---------- ADMIN DASHBOARD ----------
 app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
@@ -1607,6 +1608,14 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
     const pStats = await Promise.all(pending.map(r => userStats(r.user_id).catch(() => ({ refs: 0, ads: 0, totalWithdrawn: 0, paidCount: 0 }))));
     const reqRows = pending.map((r, i) => `<tr><td><b>${esc(r.username || 'User')}</b><br><code>${esc(r.user_id)}</code></td><td><b>${fmtD(r.amount)} ${COIN}</b></td><td>${pStats[i].refs}</td><td>${pStats[i].ads}</td><td>${fmtD(pStats[i].totalWithdrawn)} (${pStats[i].paidCount})</td><td><code>${esc(r.address)}</code></td><td>${riskCell(pRisk[i])}</td>
 <td><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.req_id)}">Approve</button> <button class="b r" data-act="req" data-do="reject" data-id="${esc(r.req_id)}">Reject</button> <button class="b r" data-act="blk" data-uid="${esc(r.user_id)}">Block</button></td></tr>`).join('');
+
+    const reqCards = pending.map((r, i) => `<div class="rq">
+<div class="rq-top"><div><b>${esc(r.username || 'User')}</b><br><code>${esc(r.user_id)}</code></div><div class="rq-amt">${fmtD(r.amount)} ${COIN}</div></div>
+<div class="rq-grid"><div><small>Verified refs</small><b>${pStats[i].refs}</b></div><div><small>Ads watched</small><b>${pStats[i].ads}</b></div><div><small>Withdrawn (paid #)</small><b>${fmtD(pStats[i].totalWithdrawn)} (${pStats[i].paidCount})</b></div><div><small>Requested</small><b>${new Date(Number(r.created_at)).toISOString().slice(0, 16).replace('T', ' ')}</b></div></div>
+<div class="rq-wallet"><small>Wallet (BEP-20)</small><code>${esc(r.address)}</code></div>
+<div class="rq-risk">${riskCell(pRisk[i])}</div>
+<div class="rq-btns"><button class="b g" data-act="req" data-do="approve" data-id="${esc(r.req_id)}">✅ Approve</button><button class="b r" data-act="req" data-do="reject" data-id="${esc(r.req_id)}">❌ Reject</button><button class="b r" data-act="blk" data-uid="${esc(r.user_id)}">🚫 Block</button></div>
+</div>`).join('');
 
     let userBox = '';
     if (found) {
@@ -1637,7 +1646,7 @@ app.get('/admin/dashboard', checkAdmin, wrap(async (req, res) => {
 <div class="st"><small>Paid Out</small><div>${fmtD(agg.paid)} ${COIN}</div></div>
 <div class="st"><small>Pending Requests</small><div>${pending.length} (${fmtD(pendingAmt)})</div></div>
 <div class="st"><small>🎬 Total Ads</small><div>${Number(agg.ads).toLocaleString('en-US')}</div></div></div>
-<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<button class="b g" style="width:100%;margin-bottom:10px" data-act="apprall">✅ Approve ALL (${pending.length})</button><div class="tw"><table><tr><th>User</th><th>Amount</th><th>Refs</th><th>Ads</th><th>Withdrawn (paid #)</th><th>Wallet</th><th>Risk</th><th>Action</th></tr>${reqRows}</table></div>` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
+<div class="card"><h3>⏳ Pending Withdrawal Requests</h3>${pending.length ? `<button class="b g" style="width:100%;margin-bottom:10px" data-act="apprall">✅ Approve ALL (${pending.length})</button>${reqCards}` : '<p style="color:#7e8ba3;font-size:12px">No pending requests.</p>'}</div>
 <div class="card"><h3>🔍 Search &amp; Manage User</h3><form method="GET" class="row"><input name="search" placeholder="Telegram ID or @username" value="${esc(qs)}"><button class="b">Search</button></form>${userBox}</div>
 <div class="card"><h3>🛠 Referral Repair</h3><p style="font-size:12px;color:#7e8ba3;margin-bottom:10px">Verified users jinke referrer ko referral credit nahi mila, unhe ek click me theek karo.</p><button class="b g" style="width:100%" data-act="rep">Repair All Referrals</button></div>
 <div class="card"><h3>📢 Broadcast</h3><input id="bcimg" placeholder="Image link (optional, direct i.ibb.co/...jpg)" style="width:100%;margin-bottom:10px"><textarea id="bc" rows="3" placeholder="Message to all users..."></textarea><button class="b" style="margin-top:10px;width:100%" data-act="bc">Send Broadcast</button></div>
