@@ -623,11 +623,11 @@ async function referralData(userId) {
     const [list, stats] = await Promise.all([
         q(`SELECT u.id AS referee_id, u.is_verified, u.ads_watched, u.ad_last_claim, u.created_at, r.bonus, r.created_at AS ref_at
            FROM users u LEFT JOIN referrals r ON r.referee_id = u.id
-           WHERE u.referred_by = $1 ORDER BY u.created_at DESC LIMIT 500`, [String(userId)]),
+           WHERE u.referred_by = $1 AND u.is_verified ORDER BY u.created_at DESC LIMIT 500`, [String(userId)]),
         q(`SELECT COUNT(*)::int AS total,
                   COUNT(*) FILTER (WHERE u.is_verified)::int AS verified,
                   COUNT(*) FILTER (WHERE u.is_verified AND u.ads_watched > 0 AND u.ad_last_claim > $2)::int AS active
-           FROM users u WHERE u.referred_by = $1`, [String(userId), since])
+           FROM users u WHERE u.referred_by = $1 AND u.is_verified`, [String(userId), since])
     ]);
     const rows = list.rows.map(r => {
         const verified = !!r.is_verified;
