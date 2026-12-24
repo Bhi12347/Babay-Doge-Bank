@@ -156,10 +156,12 @@ const PAYMENT_CHANNEL = '@paymentchanneluta';
 const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
     ? process.env.WELCOME_IMG
     : 'https://i.ibb.co/m51Xb8Bt/maxresdefault.jpg';
-const WELCOME_TEXT = 'Hello, welcome to <b>BabyDoge Bank 🏦</b>! 🐶\n\n' +
-    'Watch ads, claim your daily bonus, complete tasks and invite friends to earn BabyDoge. ' +
-    'Withdraw to your BEP-20 wallet.\n\n' +
-    '🔥 <b>Let\'s earn with BabyDoge Bank!</b>';
+const WELCOME_TEXT = '🐶 <b>Welcome to BabyDoge Bank</b> 🐶🏦\n\n' +
+    '🪙 Claim Daily Bonuses\n' +
+    '📺 Unlimited Ads &amp; Rewards\n' +
+    '🎯 Complete Daily Tasks\n' +
+    '👥 Invite Friends &amp; Earn More\n\n' +
+    '🚀 Watch. Earn. Cash out 💲!';
 
 // ---------- POSTGRES ----------
 const pool = new Pool({
