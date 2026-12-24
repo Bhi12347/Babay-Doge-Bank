@@ -343,10 +343,10 @@ input::placeholder{color:#b88a55}
   <div class="linkrow"><textarea id="link" readonly rows="2" aria-label="Your referral link"></textarea><button class="gold" id="copy">📋 Copy</button></div><button class="wide" id="share">Share my link</button></div>
  <div class="card"><h2>📊 My referral stats</h2>
   <div class="stats">
-   <div><small>Total referrals</small><b id="rs-total">0</b></div>
-   <div class="ok"><small>Verified</small><b id="rs-verified">0</b></div>
+   <div><small>Total verified</small><b id="rs-total">0</b></div>
    <div class="ok"><small>Active</small><b id="rs-active">0</b></div>
    <div class="bad"><small>Inactive</small><b id="rs-inactive">0</b></div>
+   <div><small>Total bonus</small><b id="rs-bonus">0</b></div>
   </div>
  </div>
  <div class="card"><h2>My team</h2><div id="refs"></div></div>
@@ -498,17 +498,17 @@ const esc=s=>String(s).replace(/[^\w.\- ]/g,'');
 const isVerified=r=>r.verified!==undefined?!!r.verified:(+r.bonus>0);
 const isActive=r=>r.active!==undefined?!!r.active:isVerified(r);
 function renderRefStats(){
- const list=refs(), total=list.length;
- const verified=list.filter(isVerified).length;
- const active=list.filter(r=>isVerified(r)&&isActive(r)).length;
+ // Sirf verified friends count hote hain (unverified kabhi count nahi)
+ const list=refs().filter(isVerified), total=list.length;
+ const active=list.filter(isActive).length;
+ const bonus=list.reduce((t,r)=>t+(+r.bonus||0),0);
  $('rs-total').textContent=fmt(total);
- $('rs-verified').textContent=fmt(verified);
  $('rs-active').textContent=fmt(active);
  $('rs-inactive').textContent=fmt(total-active);
- $('refs').innerHTML=list.length?list.map(r=>{
-  const st=!isVerified(r)?'<span class="st de">Not verified</span>':isActive(r)?'<span class="st ap">Active</span>':'<span class="st gr">Inactive</span>';
-  return '<div class="row"><span>ID '+esc(r.id)+' '+st+'</span><b>+'+fmt(r.bonus)+'</b></div>'}).join('')
-  :'<p>No friends yet. Share your link to start.</p>';
+ $('rs-bonus').textContent=fmt(bonus);
+ $('refs').innerHTML=list.length?list.map(r=>
+  '<div class="row"><span>ID '+esc(r.id)+'</span><b>+'+fmt(r.bonus)+'</b></div>').join('')
+  :'<p>No verified friends yet. Share your link to start.</p>';
 }
 
 const badge=v=>{const k=String(v).toUpperCase(),b=k==='PAID'?['ap','Approved']:k==='DECLINED'?['de','Declined']:['pr','Processing'];return '<span class="st '+b[0]+'">'+b[1]+'</span>'};
