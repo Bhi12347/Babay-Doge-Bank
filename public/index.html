@@ -259,18 +259,18 @@ input::placeholder{color:#b88a55}
 @keyframes shine{from{transform:translateX(-120%) skewX(-18deg)}to{transform:translateX(340%) skewX(-18deg)}}
 @media(max-height:640px){.top{margin-bottom:0}.banner{margin-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+body.locked main,body.locked nav{display:none!important}
 </style>
 </head>
-<body>
+<body class="locked">
 <div class="bg"><i class="lights"></i><i class="lan l"></i><i class="lan r"></i></div>
 <div id="toast" role="status"></div>
-<div id="gate">
+<div id="gate" style="display:flex">
 <div class="logo"><img src="https://i.ibb.co/GQhj6BcW/file-00000000f5788211a63c0b8d93d20ebf.png" alt="BabyDoge" onerror="this.outerHTML='<div style=font-size:70px;line-height:136px>🐶</div>'"></div>
 <h2 id="gate-msg">Loading…</h2>
 <div id="channels" hidden>
-<p>Join all channels to open the app.</p>
+<p>Join both channels, then tap Check, to open the app.</p>
 <button class="btn" data-link="https://t.me/updatechanneluta"><span>🚀</span>Official Channel</button>
-<button class="btn" data-link="https://youtube.com/@cryptotech2.1"><span>▶️</span>YouTube Channel</button>
 <button class="btn" data-link="https://t.me/paymentchanneluta"><span>💰</span>Payment Channel</button>
 <button class="btn check" id="verify"><span>✅</span>I have joined – Check</button>
 </div></div>
@@ -445,7 +445,7 @@ async function identify(){
 }
 function block(msg){
  blocked=true;
- $('channels').hidden=true;$('gate').style.display='flex';
+ document.body.classList.add('locked');$('channels').hidden=true;$('gate').style.display='flex';
  $('gate-msg').textContent='🚫 Multiple accounts detected';
  let p=$('block-msg');
  if(!p){p=document.createElement('p');p.id='block-msg';$('gate').append(p)}
@@ -476,7 +476,19 @@ async function api(path,body){
   return d;
  }catch(e){return{ok:false,error:'Server did not respond. Try again in a minute.'}}
 }
-function gate(){if(blocked)return;$('gate').style.display='flex';$('gate-msg').textContent='Join our channels';$('channels').hidden=false}
+function showLock(msg,joinMode){
+ document.body.classList.add('locked');
+ $('gate').style.display='flex';
+ $('gate-msg').textContent=msg;
+ $('channels').hidden=!joinMode;
+}
+function unlock(){
+ if(blocked)return;
+ document.body.classList.remove('locked');
+ $('gate').style.display='none';
+ if(!openShown){openShown=true;setTimeout(()=>showPopup(true),INTER_OPEN_DELAY)}
+}
+function gate(){if(blocked)return;showLock('Join both channels to open the app.',true)}
 function set(d){S=d;offset=d.serverTime-Date.now();render()}
 
 const dailyLeft=()=>((S&&S.daily&&+S.daily.lastClaim)||0)+DAY-(Date.now()+offset);
@@ -664,7 +676,7 @@ $('copy').onclick=async()=>{
 };
 $('share').onclick=()=>open_('https://t.me/share/url?url='+encodeURIComponent($('link').value));
 $('channels').onclick=e=>{const b=e.target.closest('[data-link]');if(b)open_(b.dataset.link)};
-$('verify').onclick=async()=>{const r=await api('/api/verify');if(!blocked&&!fail(r)&&S&&S.isVerified)$('gate').style.display='none'};
+$('verify').onclick=async()=>{const r=await api('/api/verify');if(!blocked&&!fail(r)&&S&&S.isVerified)unlock()};
 
 function go(id){
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.tab===id));
@@ -699,19 +711,12 @@ setInterval(timer,1000);
 
 (async()=>{
  await Promise.all([findApi(),identify()]);
- if(!INIT){
-  // Opened outside the bot's Open button (any browser or chat link): app still opens, live data needs the bot button
-  toast('Open from the bot (Open button) to see your live balance');
-  render();
-  return;
- }
+ // App stays locked until the server confirms this user is verified
+ if(!INIT){ showLock('Open this app from the bot (Open button) to continue.', false); return; }
  const r=await api('/api/me');
- if(blocked)return;
- if(!S){toast(r.error||'Could not load your data. Try again.');return}
- if(S.isVerified){
-  $('gate').style.display='none';
-  if(!openShown){openShown=true;setTimeout(()=>showPopup(true),INTER_OPEN_DELAY)}
- }else gate();
+ if(blocked) return;
+ if(!S){ showLock(r.error||'Could not load your data. Please reopen from the bot.', false); return; }
+ if(S.isVerified) unlock(); else gate();
 })();
 </script>
 </body>
