@@ -619,31 +619,22 @@ async function auth(req, res, next) {
 // ---------- VIEWS ----------
 // Referral status per referee: verified (channels join + device check ho chuka) aur active (ad dekha + pichle 7 din me claim)
 async function referralData(userId) {
-    const since = Date.now() - REF_ACTIVE_MS;
+    // Sirf wo referrals jinka bonus credit hua (verified + device check pass). 0 wale kabhi shamil nahi.
     const [list, stats] = await Promise.all([
-        q(`SELECT u.id AS referee_id, u.is_verified, u.ads_watched, u.ad_last_claim, u.created_at, r.bonus, r.created_at AS ref_at
-           FROM users u LEFT JOIN referrals r ON r.referee_id = u.id
-           WHERE u.referred_by = $1 AND u.is_verified ORDER BY u.created_at DESC LIMIT 500`, [String(userId)]),
-        q(`SELECT COUNT(*)::int AS total,
-                  COUNT(*) FILTER (WHERE u.is_verified)::int AS verified,
-                  COUNT(*) FILTER (WHERE u.is_verified AND u.ads_watched > 0 AND u.ad_last_claim > $2)::int AS active
-           FROM users u WHERE u.referred_by = $1 AND u.is_verified`, [String(userId), since])
+        q(`SELECT u.id AS referee_id, u.created_at, r.bonus, r.created_at AS ref_at
+           FROM referrals r JOIN users u ON u.id = r.referee_id
+           WHERE r.referrer_id = $1 AND r.bonus > 0 ORDER BY r.created_at DESC LIMIT 500`, [String(userId)]),
+        q(`SELECT COUNT(*)::int AS total FROM referrals WHERE referrer_id = $1 AND bonus > 0`, [String(userId)])
     ]);
-    const rows = list.rows.map(r => {
-        const verified = !!r.is_verified;
-        const active = verified && Number(r.ads_watched) > 0 && Number(r.ad_last_claim) > since;
-        return {
-            id: r.referee_id,
-            date: Number(r.ref_at || r.created_at),
-            bonus: fromMicro(r.bonus || 0),
-            verified,
-            active,
-            status: !verified ? 'NOT_VERIFIED' : active ? 'ACTIVE' : 'INACTIVE'
-        };
-    });
-    const s = stats.rows[0];
-    const total = s.total, verified = s.verified, active = s.active;
-    return { rows, stats: { total, verified, active, inactive: total - active, notVerified: total - verified } };
+    const rows = list.rows.map(r => ({
+        id: r.referee_id,
+        date: Number(r.ref_at || r.created_at),
+        bonus: fromMicro(r.bonus),
+        verified: true,
+        active: false,
+        status: 'COUNTED'
+    }));
+    return { rows, stats: { total: stats.rows[0].total } };
 }
 
 async function userView(u) {
