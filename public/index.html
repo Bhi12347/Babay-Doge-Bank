@@ -341,15 +341,7 @@ input::placeholder{color:#b88a55}
  <div class="ptitle">Team</div>
  <div class="card"><h2>👥 Invite friends</h2><p>You get <b id="refrw">7,000,000</b> BabyDoge for each verified friend.</p>
   <div class="linkrow"><textarea id="link" readonly rows="2" aria-label="Your referral link"></textarea><button class="gold" id="copy">📋 Copy</button></div><button class="wide" id="share">Share my link</button></div>
- <div class="card"><h2>📊 My referral stats</h2>
-  <div class="stats">
-   <div><small>Total verified</small><b id="rs-total">0</b></div>
-   <div class="ok"><small>Active</small><b id="rs-active">0</b></div>
-   <div class="bad"><small>Inactive</small><b id="rs-inactive">0</b></div>
-   <div><small>Total bonus</small><b id="rs-bonus">0</b></div>
-  </div>
- </div>
- <div class="card"><h2>My team</h2><div id="refs"></div></div>
+ <div class="card"><h2>My team</h2><p>Total referrals: <b id="refs-total">0</b></p><div id="refs"></div></div>
  <button class="coral wide" data-go="ads" style="margin:0 0 14px">🎬 Watch ads</button>
 </section>
 
@@ -498,17 +490,12 @@ const esc=s=>String(s).replace(/[^\w.\- ]/g,'');
 const isVerified=r=>r.verified!==undefined?!!r.verified:(+r.bonus>0);
 const isActive=r=>r.active!==undefined?!!r.active:isVerified(r);
 function renderRefStats(){
- // Sirf verified friends count hote hain (unverified kabhi count nahi)
- const list=refs().filter(isVerified), total=list.length;
- const active=list.filter(isActive).length;
- const bonus=list.reduce((t,r)=>t+(+r.bonus||0),0);
- $('rs-total').textContent=fmt(total);
- $('rs-active').textContent=fmt(active);
- $('rs-inactive').textContent=fmt(total-active);
- $('rs-bonus').textContent=fmt(bonus);
+ // Sirf counted referrals (bonus credit ho chuka) dikhte hain
+ const list=refs().filter(r=>+r.bonus>0);
+ $('refs-total').textContent=fmt(S&&S.refStats?S.refStats.total:list.length);
  $('refs').innerHTML=list.length?list.map(r=>
   '<div class="row"><span>ID '+esc(r.id)+'</span><b>+'+fmt(r.bonus)+'</b></div>').join('')
-  :'<p>No verified friends yet. Share your link to start.</p>';
+  :'<p>No referrals yet. Share your link to start.</p>';
 }
 
 const badge=v=>{const k=String(v).toUpperCase(),b=k==='PAID'?['ap','Approved']:k==='DECLINED'?['de','Declined']:['pr','Processing'];return '<span class="st '+b[0]+'">'+b[1]+'</span>'};
