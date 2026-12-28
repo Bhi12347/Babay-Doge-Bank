@@ -122,7 +122,9 @@ const DAILY_BONUS = 500000 * U;
 const DAILY_MS = 24 * 3600 * 1000;
 const MIN_WITHDRAW = 60e6 * U;
 const MIN_ADS = 4;
-const MIN_REFS = 0;
+const MIN_REFS = 2; // sirf PEHLI withdraw ke liye
+// Jis user ki ek bhi withdraw PAID ho chuki hai, us par refer ki shart nahi
+const refsNeeded = u => (u.totalWithdrawn > 0 ? 0 : MIN_REFS);
 // Referral "active" = verified + ad dekhi hai + pichle 7 din me ad claim kiya
 const REF_ACTIVE_MS = 7 * 24 * 3600 * 1000;
 
@@ -655,7 +657,7 @@ async function userView(u) {
         balance: fromMicro(u.balance),
         serverTime: Date.now(),
         isVerified: u.isVerified,
-        rules: { minWithdraw: fromMicro(MIN_WITHDRAW), minRefs: MIN_REFS, minAds: MIN_ADS },
+        rules: { minWithdraw: fromMicro(MIN_WITHDRAW), minRefs: refsNeeded(u), minAds: MIN_ADS },
         rewards: {
             task: TASK_REWARD / U, ref: REF_BONUS / U, daily: DAILY_BONUS / U, join: JOIN_BONUS / U,
             ad: AD_REWARD / U, line: 0, dayMax: 0
@@ -1072,6 +1074,12 @@ app.post('/api/withdraw', auth, wrap(async (req, res) => {
 
     const adsDone = u.adsWatched || 0;
     if (adsDone < MIN_ADS) return res.json({ ok: false, error: `Watch at least ${MIN_ADS} ads before withdraw. You watched ${adsDone}.` });
+
+    const needRefs = refsNeeded(u);
+    if (needRefs > 0) {
+        const refCount = (await q('SELECT COUNT(*)::int AS n FROM referrals WHERE referrer_id=$1 AND bonus > 0', [String(u.id)])).rows[0].n;
+        if (refCount < needRefs) return res.json({ ok: false, error: `First withdrawal needs ${needRefs} referrals. You have ${refCount}.` });
+    }
 
     const guard = await telegramGuard(u);
     if (guard) return res.json({ ok: false, error: guard });
