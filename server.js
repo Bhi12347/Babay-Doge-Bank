@@ -9,12 +9,12 @@ types.setTypeParser(20, v => parseInt(v, 10));
 // =====================================================================
 // MASTER SWITCH: anti-fraud / security system. false = koi user auto-block nahi.
 // =====================================================================
-const SECURITY_ON = false;
+const SECURITY_ON = String(process.env.SECURITY_ON || 'true') !== 'false';
 
 // ---------- ANTI-FRAUD HELPERS ----------
 const AF = (() => {
 const CFG = {
-    RESTRICT_AT: Infinity,
+    RESTRICT_AT: 10,
     BLOCK_AT: 15,
     HARD_WEIGHT: 10,
     RESTRICT_MS: 30 * 60 * 1000,
@@ -26,8 +26,8 @@ const W = {
     EARLY_CLAIM: 5,
     INVALID_TOKEN: 5,
     FOREIGN_TOKEN: 10,
-    FAKE_REWARD: 10,
-    MACHINE_TIMING: 10,
+    FAKE_REWARD: 5,
+    MACHINE_TIMING: 8,
     NO_UA: 10,
     AUTOMATION_UA: 10,
     FAST_AD_CYCLE: 5
@@ -133,8 +133,17 @@ const AD_REWARD = 200000 * U;
 const AD_MIN_WATCH_MS = 15 * 1000;
 const AD_TOKEN_TTL_MS = 10 * 60 * 1000;
 const AD_NEXT_MIN_MS = 2000;
+// Ad limits (Render env se badal sakte ho)
+const AD_COOLDOWN_MS = Number(process.env.AD_COOLDOWN_SEC || 10) * 1000;
+const AD_HOURLY_LIMIT = Number(process.env.AD_HOURLY_LIMIT || 30);
+const AD_DAILY_LIMIT = Number(process.env.AD_DAILY_LIMIT || 100);
+const AD_IP_DAILY_LIMIT = Number(process.env.AD_IP_DAILY_LIMIT || 500);
+// AdsGram Reward URL (server-side ad proof)
+const ADSGRAM_REWARD_SECRET = String(process.env.ADSGRAM_REWARD_SECRET || '');
+const ADSGRAM_REQUIRE_POSTBACK = String(process.env.ADSGRAM_REQUIRE_POSTBACK || 'false') === 'true';
+const AD_REQUIRE_POSTBACK = () => MONETAG_REQUIRE_POSTBACK || ADSGRAM_REQUIRE_POSTBACK;
 // false = adhoora ad 15s ke baad khud khatam hota hai, naya Open ho sakta hai (HTML me SDK fail hone par user lock nahi hota)
-const AD_STRICT_CLAIM_FIRST = false;
+const AD_STRICT_CLAIM_FIRST = true;
 const MONETAG_ZONE_ID = String(process.env.MONETAG_ZONE_ID || '12348157');
 const MONETAG_POSTBACK_SECRET = String(process.env.MONETAG_POSTBACK_SECRET || '');
 const MONETAG_REQUIRE_POSTBACK = String(process.env.MONETAG_REQUIRE_POSTBACK || 'false') === 'true';
@@ -160,7 +169,7 @@ const WELCOME_IMG = process.env.WELCOME_IMG !== undefined
     : 'https://i.ibb.co/m51Xb8Bt/maxresdefault.jpg';
 const WELCOME_TEXT = '🐶 <b>Welcome to BabyDoge Bank</b> 🐶🏦\n\n' +
     '🪙 Claim Daily Bonuses\n' +
-    '📺 Unlimited Ads &amp; Rewards\n' +
+    '📺 Watch Ads &amp; Earn Rewards\n' +
     '🎯 Complete Daily Tasks\n' +
     '👥 Invite Friends &amp; Earn More\n\n' +
     '🚀 Watch. Earn. Cash out 💲!';
@@ -597,6 +606,10 @@ async function auth(req, res, next) {
         if (!user) return res.status(500).json({ ok: false, error: 'Server error' });
         if (user.isBanned) return res.status(403).json({ ok: false, banned: true, error: 'Your account is banned.' });
 
+        if (SECURITY_ON && !/^Mozilla\/5\.0 /.test(String(req.headers['user-agent'] || ''))) {
+            if (rl('ualog:' + id, 1, 60000)) await secLog(id, 'NOT_BROWSER', { action: 'REJECTED', ip: normIpFn(req.ip), reason: String(req.headers['user-agent'] || 'no UA').slice(0, 150) });
+            return res.status(403).json({ ok: false, error: 'Please open the app inside Telegram.' });
+        }
         const uaSig = AF.uaSignal(req.headers['user-agent']);
         if (uaSig) {
             await secRecord(id, uaSig.type, uaSig.weight, { ip: normIpFn(req.ip), reason: uaSig.reason });
@@ -689,7 +702,9 @@ async function userStats(userId) {
         q(`SELECT COUNT(*)::int AS n, COALESCE(SUM(amount),0) AS total FROM withdrawals WHERE user_id=$1 AND status='PAID'`, [String(userId)])
     ]);
     const u = await q('SELECT ads_watched FROM users WHERE id=$1', [String(userId)]);
+    const ok = await q(`SELECT COUNT(*)::int AS n FROM ad_sessions WHERE user_id=$1 AND status='CLAIMED' AND monetag_ok`, [String(userId)]);
     return {
+        confirmed: ok.rows[0].n,
         refs: refs.rows[0].n,
         ads: u.rows[0] ? Number(u.rows[0].ads_watched) : 0,
         totalWithdrawn: Number(paid.rows[0].total),
@@ -699,6 +714,7 @@ async function userStats(userId) {
 const statsLine = s =>
     `👥 Verified Referrals: <b>${s.refs}</b>\n` +
     `🎬 Ads Watched: <b>${s.ads || 0}</b>\n` +
+    `✅ Ad Network Confirmed: <b>${s.confirmed || 0}</b>\n` +
     `📤 Total Withdrawn: <b>${fmtD(s.totalWithdrawn)} ${COIN}</b> (${s.paidCount} paid)`;
 
 // ---------- REFERRAL NOTIFICATION (referrer ko message) ----------
@@ -923,6 +939,35 @@ app.get('/api/monetag/postback', wrap(async (req, res) => {
     res.send('OK');
 }));
 
+// ---------- ADSGRAM REWARD URL ----------
+// https://YOUR-DOMAIN/api/adsgram/reward?userid=[userId]&secret=ADSGRAM_REWARD_SECRET
+app.get('/api/adsgram/reward', wrap(async (req, res) => {
+    if (!ADSGRAM_REWARD_SECRET || !safeEq(req.query.secret || '', ADSGRAM_REWARD_SECRET)) return res.sendStatus(403);
+    const uid = String(req.query.userid || '');
+    if (/^\d{3,20}$/.test(uid)) {
+        await q(`UPDATE ad_sessions SET monetag_ok=TRUE, monetag_at=$2 WHERE token=(
+                   SELECT token FROM ad_sessions WHERE user_id=$1 AND status='OPEN' AND started_at >= $3 ORDER BY started_at DESC LIMIT 1)`,
+            [uid, Date.now(), Date.now() - AD_TOKEN_TTL_MS]);
+    }
+    res.send('OK');
+}));
+
+// Cooldown + hourly + daily + IP limit (null = allowed)
+async function adLimitError(u, req) {
+    const now = Date.now();
+    const dayStart = Date.parse(utcDay());
+    const wait = Number(u.adLastClaim || 0) + AD_COOLDOWN_MS - now;
+    if (wait > 0) return `Please wait ${Math.ceil(wait / 1000)} seconds before the next ad.`;
+    const c = (await q(`SELECT COUNT(*) FILTER (WHERE claimed_at >= $2)::int AS day, COUNT(*) FILTER (WHERE claimed_at >= $3)::int AS hour
+        FROM ad_sessions WHERE user_id=$1 AND status='CLAIMED' AND claimed_at >= $4`,
+        [u.id, dayStart, now - 3600000, Math.min(dayStart, now - 3600000)])).rows[0];
+    if (c.day >= AD_DAILY_LIMIT) return `Daily limit of ${AD_DAILY_LIMIT} ads reached. Come back tomorrow.`;
+    if (c.hour >= AD_HOURLY_LIMIT) return `Hourly limit of ${AD_HOURLY_LIMIT} ads reached. Please try later.`;
+    const ip = (await q(`SELECT COUNT(*)::int AS n FROM ad_sessions WHERE ip=$1 AND status='CLAIMED' AND claimed_at >= $2`, [normIpFn(req.ip), dayStart])).rows[0];
+    if (ip.n >= AD_IP_DAILY_LIMIT) return 'Daily ad limit reached on this network.';
+    return null;
+}
+
 // ---------- WATCH ADS ----------
 app.post('/api/ad/start', auth, wrap(async (req, res) => {
     const u = req.user;
@@ -935,12 +980,20 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
     const guard = await telegramGuard(u);
     if (guard) return res.json({ ok: false, error: guard });
 
+    const limited = await adLimitError(u, req);
+    if (limited) return res.json({ ok: false, error: limited });
+
     const now = Date.now();
     const out = await withLock('adst:' + u.id, async () => {
-        const open = await q(`SELECT token, started_at FROM ad_sessions WHERE user_id=$1 AND status='OPEN' ORDER BY started_at DESC LIMIT 1`, [u.id]);
-        if (open.rows[0]) {
-            const age = now - Number(open.rows[0].started_at);
-            if (AD_STRICT_CLAIM_FIRST && age >= AD_MIN_WATCH_MS && age < AD_TOKEN_TTL_MS) return { error: 'Please tap Claim on your current ad first.' };
+        // Pichla ad (claim na hua ho) 15s poore hone tak naya ad bilkul nahi khulega
+        const last = (await q(`SELECT status, started_at FROM ad_sessions WHERE user_id=$1 ORDER BY started_at DESC LIMIT 1`, [u.id])).rows[0];
+        if (last && last.status !== 'CLAIMED') {
+            const age = now - Number(last.started_at);
+            if (age < AD_MIN_WATCH_MS) {
+                const left = Math.min(AD_MIN_WATCH_MS, AD_MIN_WATCH_MS - age);
+                return { error: `Pehla ad abhi poora nahi hua. ${Math.ceil(left / 1000)} seconds wait karo.` };
+            }
+            if (AD_STRICT_CLAIM_FIRST && last.status === 'OPEN' && age < AD_TOKEN_TTL_MS) return { error: 'Please tap Claim on your current ad first.' };
         }
         await q(`UPDATE ad_sessions SET status='EXPIRED' WHERE user_id=$1 AND status='OPEN'`, [u.id]);
         if (u.adLastClaim && now - Number(u.adLastClaim) < AD_NEXT_MIN_MS) {
@@ -956,7 +1009,7 @@ app.post('/api/ad/start', auth, wrap(async (req, res) => {
         return { token, txId };
     });
     if (out.sec) return res.status(403).json({ ok: false, ...secReply(out.sec) });
-    if (out.error) return res.json({ ok: false, error: out.error });
+    if (out.error) return res.json({ ok: false, error: out.error, data: await userView(u) });
     res.json({ ok: true, token: out.token, txId: out.txId, reward: AD_REWARD / U, minWatch: AD_MIN_WATCH_MS });
 }));
 
@@ -975,7 +1028,7 @@ async function adClaimDiagnose(u, tok, now, req) {
         await q(`UPDATE ad_sessions SET status='EXPIRED' WHERE token=$1 AND status='OPEN'`, [tok]);
         return { msg: 'Ad 15 seconds se pehle band ho gaya. Reward nahi mila. Dobara Watch Ad dabao aur poora ad dekho.', act };
     }
-    if (MONETAG_REQUIRE_POSTBACK && !f.monetag_ok) return { msg: 'Ad not confirmed yet. Please wait a few seconds and try again.', act: 'LOG' };
+    if (AD_REQUIRE_POSTBACK() && !f.monetag_ok) return { msg: 'Ad not confirmed yet. Please wait a few seconds and try again.', act: 'LOG' };
     await q(`UPDATE ad_sessions SET status='EXPIRED' WHERE token=$1 AND status='OPEN'`, [tok]);
     return { msg: expired, act: 'LOG' };
 }
@@ -1000,6 +1053,12 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
         if (act === 'BLOCKED' || act === 'RESTRICTED') return res.status(403).json({ ok: false, ...secReply(act) });
         return res.json({ ok: false, error: 'Invalid ad session.' });
     }
+    const started = (await q('SELECT ua FROM ad_sessions WHERE token=$1 AND user_id=$2', [tok, u.id])).rows[0];
+    if (SECURITY_ON && started && started.ua !== String(req.headers['user-agent'] || '').slice(0, 200)) {
+        await secLog(u.id, 'CLIENT_CHANGED', { action: 'REJECTED', sessionId: tok.slice(0, 8), ip: normIpFn(req.ip), reason: 'ad started and claimed from different clients' });
+        return res.json({ ok: false, error: 'Ad session expired. Please tap Open again.' });
+    }
+
     const guard = await telegramGuard(u);
     if (guard) return res.json({ ok: false, error: guard });
 
@@ -1010,7 +1069,7 @@ app.post('/api/ad/claim', auth, wrap(async (req, res) => {
             const s = await c.query(
                 `UPDATE ad_sessions SET status='CLAIMED', claimed_at=$4
                  WHERE token=$1 AND user_id=$2 AND status='OPEN' AND started_at <= $3 AND started_at >= $5
-                   ${MONETAG_REQUIRE_POSTBACK ? 'AND monetag_ok = TRUE' : ''}
+                   ${AD_REQUIRE_POSTBACK() ? 'AND monetag_ok = TRUE' : ''}
                  RETURNING *`,
                 [tok, u.id, now - AD_MIN_WATCH_MS, now, now - AD_TOKEN_TTL_MS]
             );
@@ -1568,7 +1627,7 @@ async function withdrawRisk(uid, address) {
     if (kids.length >= 4 && inactive / kids.length >= 0.6) { flags.push(`${inactive}/${kids.length} refs never watched an ad`); score += 2; }
     if (burst) { flags.push('all refs joined within 1h'); score += 3; }
     if (walletUsers >= 1) { flags.push(`wallet also used by ${walletUsers} other account(s)`); score += 3; }
-    if (ads24h >= 1000) { flags.push(`${ads24h} ads in 24h`); score += 2; }
+    if (ads24h >= AD_DAILY_LIMIT) { flags.push(`${ads24h} ads in 24h`); score += 2; }
     if (ageH !== null && ageH < 24) { flags.push(`account only ${ageH}h old`); score += 2; }
     return { level: score >= 3 ? 'HIGH' : (score >= 1 ? 'MED' : 'LOW'), score, flags, ads24h };
 }
